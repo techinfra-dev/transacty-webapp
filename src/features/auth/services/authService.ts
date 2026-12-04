@@ -1,4 +1,8 @@
 import { AxiosError } from 'axios'
+import {
+  getRateLimitMessage,
+  isRateLimitError,
+} from '../../../api/rateLimit.ts'
 import { z } from 'zod'
 import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { getPortalAuthHeaders } from '../../../api/portalAuthHeaders.ts'
@@ -43,6 +47,11 @@ import {
 import { getAuthToken } from './authSession.ts'
 
 function getApiErrorMessage(error: unknown) {
+  // 429s carry a ready-to-show message, and a Retry-After to build one from
+  // when they don't. Keep the form filled so the user can just resubmit.
+  if (isRateLimitError(error)) {
+    return getRateLimitMessage(error, 'Too many attempts. Please try again shortly.')
+  }
   if (error instanceof AxiosError && error.response?.data) {
     const parsed = apiErrorSchema.safeParse(error.response.data)
     if (parsed.success) {
@@ -247,6 +256,20 @@ export async function resetPassword(payload: ResetPasswordRequest) {
   }
 }
 
+/**
+ * Logout failed because the server could not revoke the session (503).
+ *
+ * This is distinct from other logout failures: the session is still live
+ * server-side, so the caller must NOT clear the local session and pretend the
+ * user is signed out. It has to be retried.
+ */
+export class LogoutUnavailableError extends Error {
+  constructor(message = "Couldn't log out, try again.") {
+    super(message)
+    this.name = 'LogoutUnavailableError'
+  }
+}
+
 export async function logout() {
   try {
     const token = getAuthToken()
@@ -263,6 +286,9 @@ export async function logout() {
     )
     return logoutResponseSchema.parse(response.data)
   } catch (error) {
+    if (error instanceof AxiosError && error.response?.status === 503) {
+      throw new LogoutUnavailableError()
+    }
     throw new Error(getApiErrorMessage(error))
   }
 }

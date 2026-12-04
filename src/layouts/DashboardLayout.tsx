@@ -7,7 +7,15 @@ import { TestModeBanner } from '../components/ui/TestModeBanner.tsx'
 import { SwitchToLiveDialog } from '../features/dashboard/components/SwitchToLiveDialog.tsx'
 import { TransactionDetailDialog } from '../features/dashboard/components/transactions/TransactionDetailDialog.tsx'
 import { useTransactionDetailQuery } from '../features/dashboard/hooks/useTransactionsQueries.ts'
-import { logout } from '../features/auth/services/authService.ts'
+import {
+  LogoutUnavailableError,
+  logout,
+} from '../features/auth/services/authService.ts'
+import { MerchantSuspendedNotice } from '../features/dashboard/components/MerchantSuspendedNotice.tsx'
+import { useAuthNoticeStore } from '../store/authNoticeStore.ts'
+import { useAppToastStore } from '../store/appToastStore.ts'
+import { Toast } from '../components/ui/Toast.tsx'
+import { useMerchantSuspendedStore } from '../store/merchantSuspendedStore.ts'
 import { PortalStepUpDialog } from '../features/auth/components/PortalStepUpDialog.tsx'
 import { PayoutPinDialog } from '../features/auth/components/PayoutPinDialog.tsx'
 import { useProfileQuery } from '../features/dashboard/hooks/useProfileQuery.ts'
@@ -62,6 +70,12 @@ export function DashboardLayout() {
     (state) => state.setEnvironment,
   )
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const isMerchantSuspended = useMerchantSuspendedStore(
+    (state) => state.isSuspended,
+  )
+  const appToastMessage = useAppToastStore((state) => state.message)
+  const appToastVariant = useAppToastStore((state) => state.variant)
+  const clearAppToast = useAppToastStore((state) => state.clearToast)
   const isSidebarCollapsed = useUiPreferencesStore(
     (state) => state.isDashboardSidebarCollapsed,
   )
@@ -257,13 +271,21 @@ export function DashboardLayout() {
     setIsLoggingOut(true)
     try {
       await logout()
-    } catch {
-      // Clear local session even if server-side logout fails.
-    } finally {
-      clearAuthSession()
-      await navigate({ to: '/login' })
-      setIsLoggingOut(false)
+    } catch (error) {
+      // 503 means the server could not end the session. Per the contract the
+      // local token is cleared either way, but the user is told it may still
+      // be live server-side so they can retry from the login screen.
+      if (error instanceof LogoutUnavailableError) {
+        useAuthNoticeStore.getState().setNotice(error.message)
+      }
+      // Any other failure: clear locally so the user is not stuck signed in.
     }
+    clearAuthSession()
+    // Store is module-level and survives the route change, so a later sign-in
+    // in this tab would otherwise land straight back on the notice.
+    useMerchantSuspendedStore.getState().clearSuspended()
+    await navigate({ to: '/login' })
+    setIsLoggingOut(false)
   }
 
   const handleLogoutRef = useRef(handleLogout)
@@ -280,6 +302,20 @@ export function DashboardLayout() {
 
   return (
     <section className="h-screen bg-(--color-background)">
+      {appToastMessage ? (
+        <Toast
+          message={appToastMessage}
+          variant={appToastVariant}
+          durationMs={6000}
+          onClose={clearAppToast}
+        />
+      ) : null}
+      {isMerchantSuspended ? (
+        <MerchantSuspendedNotice
+          onLogout={() => void handleLogout()}
+          isLoggingOut={isLoggingOut}
+        />
+      ) : null}
       <div
         className={`grid h-full transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none ${
           isSidebarCollapsed

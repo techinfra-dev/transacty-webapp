@@ -9,9 +9,23 @@ import {
   updateAuthSessionUser,
 } from '../features/auth/services/authSession.ts'
 import { usePortalStepUpStore } from '../store/portalStepUpStore.ts'
+import { useMerchantSuspendedStore } from '../store/merchantSuspendedStore.ts'
+import { useAppToastStore } from '../store/appToastStore.ts'
+import {
+  canAutoRetry,
+  getRateLimitMessage,
+  getRetryAfterSeconds,
+} from './rateLimit.ts'
 
 type RetriableConfig = InternalAxiosRequestConfig & {
   portalStepUpRetried?: boolean
+  portalRateLimitRetried?: boolean
+}
+
+function wait(seconds: number) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, seconds * 1000)
+  })
 }
 
 const STEP_UP_ACTIONS: PortalStepUpAction[] = [
@@ -30,6 +44,16 @@ function toStepUpAction(value: string | undefined): PortalStepUpAction {
     : 'any'
 }
 
+/**
+ * Routes whose 429 belongs next to the input the user just typed into
+ * (section C), not in a corner toast — and which must never be auto-retried,
+ * because an authenticator code only works once.
+ */
+function isCodeEntryRoute(url: string | undefined) {
+  const path = (url ?? '').replace(/^[/]+/, '')
+  return path.startsWith('auth/') || path.startsWith('me/mfa/')
+}
+
 /** Auth routes answer 401/403 as normal form feedback, not as a dead session. */
 function isAuthRoute(url: string | undefined) {
   return (url ?? '').replace(/^\/+/, '').startsWith('auth/')
@@ -39,6 +63,7 @@ export function registerPortalSecurityInterceptor(handlers: {
   onMfaSetupRequired: () => void
   onPayoutPinSetupRequired: (adminRequired: boolean) => void
   onSessionExpired: () => void
+  onMerchantSuspended: () => void
 }) {
   axiosInstance.interceptors.response.use(
     (response) => response,
@@ -51,6 +76,20 @@ export function registerPortalSecurityInterceptor(handlers: {
       const status = error.response.status
       const parsed = apiErrorSchema.safeParse(error.response.data)
 
+      // Rate limited. Auth routes are left to the forms, which show the
+      // server's message next to the inputs — retrying there would silently
+      // burn another attempt against the per-account limit.
+      if (status === 429 && !isCodeEntryRoute(config?.url)) {
+        const message = getRateLimitMessage(error)
+        if (config && !config.portalRateLimitRetried && canAutoRetry(error)) {
+          config.portalRateLimitRetried = true
+          await wait(getRetryAfterSeconds(error) ?? 1)
+          return axiosInstance.request(config)
+        }
+        useAppToastStore.getState().showToast(message, 'error')
+        return Promise.reject(error)
+      }
+
       // A3: revoke-sessions on another device bumps sessionVersion, so this
       // tab's JWT is dead and every later call would fail silently.
       if (status === 401 && !isAuthRoute(config?.url) && getAuthToken()) {
@@ -60,6 +99,16 @@ export function registerPortalSecurityInterceptor(handlers: {
       }
 
       if (!parsed.success) {
+        return Promise.reject(error)
+      }
+
+      // Account-level stop: every later call would fail the same way, so show
+      // one blocking notice instead of a per-request error on each screen.
+      if (parsed.data.code === 'merchant_suspended') {
+        useMerchantSuspendedStore
+          .getState()
+          .markSuspended(parsed.data.message)
+        handlers.onMerchantSuspended()
         return Promise.reject(error)
       }
 

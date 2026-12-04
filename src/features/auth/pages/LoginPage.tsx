@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Button } from '../../../components/ui/Button.tsx'
 import { Input } from '../../../components/ui/Input.tsx'
@@ -9,6 +9,9 @@ import {
   useMfaVerifyMutation,
 } from '../hooks/useAuthMutations.ts'
 import { EmailNotVerifiedError } from '../services/authService.ts'
+import { useAuthNoticeStore } from '../../../store/authNoticeStore.ts'
+import { useMerchantSuspendedStore } from '../../../store/merchantSuspendedStore.ts'
+import { MerchantSuspendedNotice } from '../../dashboard/components/MerchantSuspendedNotice.tsx'
 import {
   getLoginFormErrorMessage,
   loginRequestSchema,
@@ -19,7 +22,19 @@ type LoginStep = 'credentials' | 'mfa'
 
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // A logout that failed with 503 hands us a message to show here, because the
+  // dashboard toast unmounts as soon as we land on this page.
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    () => useAuthNoticeStore.getState().notice,
+  )
+
+  useEffect(() => {
+    useAuthNoticeStore.getState().clearNotice()
+  }, [])
+
+  const isMerchantSuspended = useMerchantSuspendedStore(
+    (state) => state.isSuspended,
+  )
   const [step, setStep] = useState<LoginStep>('credentials')
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [mfaEmailHint, setMfaEmailHint] = useState<string | null>(null)
@@ -106,6 +121,11 @@ export function LoginPage() {
   }
 
   const isBusy = loginMutation.isPending || mfaVerifyMutation.isPending
+
+  // Spec D: a suspended merchant must not be looped back to the login form.
+  if (isMerchantSuspended) {
+    return <MerchantSuspendedNotice />
+  }
 
   return (
     <>

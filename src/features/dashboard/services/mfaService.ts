@@ -2,6 +2,10 @@ import { AxiosError } from 'axios'
 import { z } from 'zod'
 import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { apiErrorSchema } from '../../auth/services/authSchemas.ts'
+import {
+  getRateLimitMessage,
+  isRateLimitError,
+} from '../../../api/rateLimit.ts'
 import { getAuthToken } from '../../auth/services/authSession.ts'
 import {
   mfaConfirmRequestSchema,
@@ -27,6 +31,10 @@ function getAuthHeaders() {
 }
 
 function getApiErrorMessage(error: unknown) {
+  // Shares the 5-failure limit with MFA verify and step-up (section C).
+  if (isRateLimitError(error)) {
+    return getRateLimitMessage(error, 'Too many attempts. Please try again shortly.')
+  }
   if (error instanceof AxiosError && error.response?.data) {
     const parsed = apiErrorSchema.safeParse(error.response.data)
     if (parsed.success) {

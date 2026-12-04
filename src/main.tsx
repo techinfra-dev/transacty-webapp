@@ -30,6 +30,8 @@ registerPortalSecurityInterceptor({
   onSessionExpired: () => {
     void router.navigate({ to: '/login' })
   },
+  // The notice renders over the dashboard shell; no navigation needed.
+  onMerchantSuspended: () => {},
 })
 
 const queryClient = new QueryClient()
