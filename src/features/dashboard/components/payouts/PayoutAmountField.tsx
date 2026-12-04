@@ -6,10 +6,15 @@ interface PayoutAmountFieldProps {
   maximumAmount: number | undefined
   availableLabel: string
   caption?: string
+  /** Zero-decimal currencies (VND): digits only, no decimal point. */
+  integerOnly?: boolean
 }
 
 /** Keeps typing to a single well-formed decimal without fighting the caret. */
-function sanitizeAmountInput(next: string) {
+function sanitizeAmountInput(next: string, integerOnly: boolean) {
+  if (integerOnly) {
+    return next.replace(/\D/g, '')
+  }
   const cleaned = next.replace(/[^\d.]/g, '')
   const [whole, ...fractions] = cleaned.split('.')
   if (fractions.length === 0) {
@@ -18,10 +23,11 @@ function sanitizeAmountInput(next: string) {
   return `${whole}.${fractions.join('').slice(0, 2)}`
 }
 
-function formatLimit(amount: number) {
+function formatLimit(amount: number, integerOnly: boolean) {
+  const decimals = integerOnly ? 0 : 2
   return amount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   })
 }
 
@@ -33,8 +39,10 @@ export function PayoutAmountField({
   maximumAmount,
   availableLabel,
   caption,
+  integerOnly = false,
 }: PayoutAmountFieldProps) {
   const canUseMax = maximumAmount !== undefined && maximumAmount > 0
+  const placeholder = integerOnly ? '0' : '0.00'
 
   return (
     <div className="payout-amount">
@@ -43,13 +51,15 @@ export function PayoutAmountField({
       <div className="payout-amount-entry">
         {/* Mirrors the text so the input grows with the number instead of
             sitting in a fixed-width box. */}
-        <span className="payout-amount-sizer" data-value={value || '0.00'}>
+        <span className="payout-amount-sizer" data-value={value || placeholder}>
           <input
             className="payout-amount-input"
             value={value}
-            onChange={(event) => onChange(sanitizeAmountInput(event.target.value))}
-            placeholder="0.00"
-            inputMode="decimal"
+            onChange={(event) =>
+              onChange(sanitizeAmountInput(event.target.value, integerOnly))
+            }
+            placeholder={placeholder}
+            inputMode={integerOnly ? 'numeric' : 'decimal'}
             autoComplete="off"
             aria-label={`Payout amount in ${currency || 'wallet currency'}`}
           />
@@ -68,8 +78,8 @@ export function PayoutAmountField({
       ) : null}
 
       <p className="payout-amount-limits">
-        Min {formatLimit(minimumAmount)}
-        {canUseMax ? ` · Max ${formatLimit(maximumAmount)}` : ''}
+        Min {formatLimit(minimumAmount, integerOnly)}
+        {canUseMax ? ` · Max ${formatLimit(maximumAmount, integerOnly)}` : ''}
       </p>
 
       <p className="payout-amount-available">

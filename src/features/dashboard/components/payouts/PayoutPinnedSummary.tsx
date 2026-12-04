@@ -5,6 +5,8 @@ import type { BrPayoutFormPayload } from '../../services/brPayoutFormTypes.ts'
 import type { NgnPayoutFormPayload } from '../../services/ngnPayoutSchemas.ts'
 import type { CadPayoutFormPayload } from '../../services/cadPayoutSchemas.ts'
 import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
+import type { VnPayoutFormPayload } from '../../services/vnPayoutSchemas.ts'
+import { VIETNAM_PAYOUT_CURRENCY } from '../../utils/vietnamMarket.ts'
 import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas.ts'
 import type { PortalEnvironment } from '../../../../types/portalEnvironment.ts'
 import type { BalanceWalletItem } from '../../services/balanceSchemas.ts'
@@ -32,6 +34,7 @@ interface PayoutPinnedSummaryProps {
   ngnPayload: NgnPayoutFormPayload
   cadPayload: CadPayoutFormPayload
   kePayload: KePayoutFormPayload
+  vnPayload: VnPayoutFormPayload
   nuvionPayload: NuvionPayoutFormPayload
   formattedPreviewAmount: string
   hasBeneficiaryDetails: boolean
@@ -50,6 +53,7 @@ export function PayoutPinnedSummary({
   ngnPayload,
   cadPayload,
   kePayload,
+  vnPayload,
   nuvionPayload,
   formattedPreviewAmount,
   hasBeneficiaryDetails,
@@ -79,6 +83,8 @@ export function PayoutPinnedSummary({
                     (kePayload.channel === 'stablecoin'
                       ? kePayload.recipientAddress.trim() || '—'
                       : '—')
+                : payoutRail === 'vnd'
+                  ? vnPayload.benificiaryAccountInfo.holderName.trim() || '—'
                 : payoutRail === 'nuvion'
                   ? nuvionPayload.accountHolderName.trim() || '—'
               : `${payload.cardHolderInfo.firstName} ${payload.cardHolderInfo.lastName}`.trim() ||
@@ -101,6 +107,8 @@ export function PayoutPinnedSummary({
               ? cadPayload.amount
               : payoutRail === 'kes'
                 ? kePayload.amount
+                : payoutRail === 'vnd'
+                  ? vnPayload.amount
                 : payoutRail === 'nuvion'
                   ? nuvionPayload.amount
                 : payload.amount
@@ -142,6 +150,8 @@ export function PayoutPinnedSummary({
                     ? `Payout amount (${CANADA_PAYOUT_CURRENCY})`
                     : payoutRail === 'kes'
                       ? `Payout amount (${KENYA_PAYOUT_CURRENCY})`
+                      : payoutRail === 'vnd'
+                        ? `Payout amount (${VIETNAM_PAYOUT_CURRENCY})`
                       : payoutRail === 'nuvion'
                         ? `Payout amount (${selectedWallet?.currency.trim().toUpperCase() || '—'})`
                     : 'Amount'}

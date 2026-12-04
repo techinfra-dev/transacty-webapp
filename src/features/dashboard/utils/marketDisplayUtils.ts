@@ -12,6 +12,7 @@ export const MARKET_DISPLAY_NAMES: Record<string, string> = {
   nigeria: 'Nigeria',
   canada: 'Canada',
   kenya: 'Kenya',
+  vietnam: 'Vietnam',
   pyusd: 'PYUSD',
 }
 
@@ -24,6 +25,7 @@ export const MARKET_AVATAR_CODES: Record<string, string> = {
   nigeria: 'NG',
   canada: 'CA',
   kenya: 'KE',
+  vietnam: 'VN',
   pyusd: 'PY',
 }
 
@@ -36,6 +38,7 @@ export const MARKET_RAIL_SUMMARIES: Record<string, string> = {
   nigeria: 'Virtual account · Bank payout',
   canada: 'Bank / Interac / bill payout',
   kenya: 'M-Pesa collect · M-Pesa payout · KES → USDT/USDC',
+  vietnam: 'Bank VA · MoMo · VietQR',
   pyusd: 'Stablecoin settlement · PYUSD → PYUSD USDC',
 }
 

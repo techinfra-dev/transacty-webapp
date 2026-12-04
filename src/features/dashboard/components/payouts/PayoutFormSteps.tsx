@@ -10,6 +10,7 @@ import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
 import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas.ts'
 import type { KeStablecoinQuote } from '../../services/keStablecoinPayoutSchemas.ts'
 import { KesBeneficiaryFields } from './KesBeneficiaryFields.tsx'
+import { VnBeneficiaryFields } from './VnBeneficiaryFields.tsx'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
 import { useKePayoutFeeQuoteQuery } from '../../hooks/useKePayoutMutations.ts'
 import { formatPayoutMoney } from './payoutFormatters.ts'
@@ -33,6 +34,11 @@ import {
 import { CadBeneficiaryFields } from './CadBeneficiaryFields.tsx'
 import { NgnBeneficiaryFields } from './NgnBeneficiaryFields.tsx'
 import { PayoutAmountField } from './PayoutAmountField.tsx'
+import type { VnPayoutFormPayload } from '../../services/vnPayoutSchemas.ts'
+import {
+  VIETNAM_PAYOUT_CURRENCY,
+  formatVndAmount,
+} from '../../utils/vietnamMarket.ts'
 import { eurPayoutCountryOptionsWithPlaceholder } from '../../utils/eurPayoutCountryOptions.ts'
 
 interface PayoutFormStepsProps {
@@ -52,6 +58,8 @@ interface PayoutFormStepsProps {
   setCadPayload: React.Dispatch<React.SetStateAction<CadPayoutFormPayload>>
   kePayload: KePayoutFormPayload
   setKePayload: React.Dispatch<React.SetStateAction<KePayoutFormPayload>>
+  vnPayload: VnPayoutFormPayload
+  setVnPayload: React.Dispatch<React.SetStateAction<VnPayoutFormPayload>>
   nuvionPayload: NuvionPayoutFormPayload
   setNuvionPayload: React.Dispatch<React.SetStateAction<NuvionPayoutFormPayload>>
   nuvionEntityApproved: boolean
@@ -89,6 +97,8 @@ export function PayoutFormSteps({
   setCadPayload,
   kePayload,
   setKePayload,
+  vnPayload,
+  setVnPayload,
   nuvionPayload,
   setNuvionPayload,
   nuvionEntityApproved,
@@ -136,6 +146,8 @@ export function PayoutFormSteps({
               ? cadPayload.amount
               : payoutRail === 'kes'
                 ? kePayload.amount
+                : payoutRail === 'vnd'
+                  ? vnPayload.amount
                 : payoutRail === 'nuvion'
                   ? nuvionPayload.amount
                 : payload.amount
@@ -188,6 +200,13 @@ export function PayoutFormSteps({
       setStablecoinQuote(null)
       return
     }
+    if (payoutRail === 'vnd') {
+      setVnPayload((previousPayload) => ({
+        ...previousPayload,
+        amount: nextAmount,
+      }))
+      return
+    }
     if (payoutRail === 'nuvion') {
       setNuvionPayload((previousPayload) => ({
         ...previousPayload,
@@ -214,6 +233,8 @@ export function PayoutFormSteps({
               ? 'Canada settlement pocket · bank / Interac / bill payout'
               : payoutRail === 'kes'
                 ? 'Kenya settlement pocket · M-Pesa or Nuvion bank EFT'
+                : payoutRail === 'vnd'
+                  ? 'Vietnam settlement pocket · MoMo e-wallet payout'
                 : payoutRail === 'nuvion'
                   ? 'Nuvion own-currency payout'
                 : undefined
@@ -235,6 +256,9 @@ export function PayoutFormSteps({
     }
     if (payoutRail === 'kes') {
       return 'M-Pesa and bank payouts cannot be reversed once submitted.'
+    }
+    if (payoutRail === 'vnd') {
+      return 'VND amounts are whole dong — no decimals. MoMo transfers cannot be reversed once submitted.'
     }
     if (payoutRail === 'nuvion') {
       return 'Nuvion payouts cannot be reversed once submitted.'
@@ -265,6 +289,8 @@ export function PayoutFormSteps({
                         ? 'Enter how much CAD to send from your Canada wallet to a bank account, Interac email, or biller.'
                         : payoutRail === 'kes'
                           ? 'Enter how much KES to send from your Kenya wallet.'
+                          : payoutRail === 'vnd'
+                            ? 'Enter how much VND to send from your Vietnam wallet to a MoMo e-wallet. Whole dong only.'
                           : payoutRail === 'nuvion'
                             ? `Enter how much ${displayCurrency || 'funds'} to send via Nuvion.`
                         : 'Enter how much to send from the selected wallet.'}
@@ -279,6 +305,7 @@ export function PayoutFormSteps({
                 maximumAmount={effectiveMaximumAmount}
                 availableLabel={formattedWalletBalance}
                 caption={amountPocketCaption}
+                integerOnly={payoutRail === 'vnd'}
               />
               {amountFootnote ? (
                 <p className="payout-field-hint mt-3">{amountFootnote}</p>
@@ -323,6 +350,11 @@ export function PayoutFormSteps({
               nuvionEntityApproved={nuvionEntityApproved}
               stablecoinQuote={stablecoinQuote}
               setStablecoinQuote={setStablecoinQuote}
+            />
+          ) : payoutRail === 'vnd' ? (
+            <VnBeneficiaryFields
+              vnPayload={vnPayload}
+              setVnPayload={setVnPayload}
             />
           ) : payoutRail === 'nuvion' ? (
             <NuvionBeneficiaryFields
@@ -873,6 +905,103 @@ export function PayoutFormSteps({
                   type="date"
                   value={eurPayload.userDetails.dob}
                   onChange={(event) => updateEurUserField('dob', event.target.value)}
+                  className="payout-field-input"
+                />
+              </label>
+            </div>
+          ) : payoutRail === 'vnd' ? (
+            <div className="payout-field-grid payout-field-grid--two">
+              <h2 className="payout-panel-section-title sm:col-span-2">
+                Sender details
+              </h2>
+              <p className="payout-panel-section-desc sm:col-span-2">
+                Identifies who initiated this Vietnam payout.
+              </p>
+
+              <div className="sm:col-span-2 rounded-lg border border-(--color-accent)/35 bg-(--color-card) p-4 [font-family:var(--font-body)] text-sm text-(--color-foreground)">
+                <p>
+                  <span className="text-(--color-secondary)">Amount:</span>{' '}
+                  {vnPayload.amount ? formatVndAmount(vnPayload.amount) : '—'}{' '}
+                  {VIETNAM_PAYOUT_CURRENCY}
+                </p>
+                <p className="mt-2">
+                  <span className="text-(--color-secondary)">Recipient:</span>{' '}
+                  {vnPayload.benificiaryAccountInfo.holderName || '—'}
+                </p>
+                <p className="mt-2">
+                  <span className="text-(--color-secondary)">MoMo number:</span>{' '}
+                  {vnPayload.benificiaryAccountInfo.number || '—'}
+                </p>
+              </div>
+
+              <label className="payout-field">
+                <span className="payout-field-label">First name</span>
+                <Input
+                  placeholder="Nguyen"
+                  value={vnPayload.cardHolderInfo.firstName}
+                  onChange={(event) =>
+                    setVnPayload((previous) => ({
+                      ...previous,
+                      cardHolderInfo: {
+                        ...previous.cardHolderInfo,
+                        firstName: event.target.value,
+                      },
+                    }))
+                  }
+                  className="payout-field-input"
+                />
+              </label>
+
+              <label className="payout-field">
+                <span className="payout-field-label">Last name</span>
+                <Input
+                  placeholder="Van A"
+                  value={vnPayload.cardHolderInfo.lastName}
+                  onChange={(event) =>
+                    setVnPayload((previous) => ({
+                      ...previous,
+                      cardHolderInfo: {
+                        ...previous.cardHolderInfo,
+                        lastName: event.target.value,
+                      },
+                    }))
+                  }
+                  className="payout-field-input"
+                />
+              </label>
+
+              <label className="payout-field sm:col-span-2">
+                <span className="payout-field-label">Email</span>
+                <Input
+                  placeholder="customer@example.com"
+                  value={vnPayload.cardHolderInfo.email}
+                  onChange={(event) =>
+                    setVnPayload((previous) => ({
+                      ...previous,
+                      cardHolderInfo: {
+                        ...previous.cardHolderInfo,
+                        email: event.target.value,
+                      },
+                    }))
+                  }
+                  className="payout-field-input"
+                />
+              </label>
+
+              <label className="payout-field sm:col-span-2">
+                <span className="payout-field-label">Phone</span>
+                <Input
+                  placeholder="0901234567"
+                  value={vnPayload.cardHolderInfo.phone}
+                  onChange={(event) =>
+                    setVnPayload((previous) => ({
+                      ...previous,
+                      cardHolderInfo: {
+                        ...previous.cardHolderInfo,
+                        phone: event.target.value,
+                      },
+                    }))
+                  }
                   className="payout-field-input"
                 />
               </label>

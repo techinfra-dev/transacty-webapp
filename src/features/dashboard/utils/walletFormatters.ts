@@ -1,11 +1,15 @@
-import { getCurrencySymbol } from '../../../utils/currencyNames.ts'
+import {
+  getCurrencyDecimals,
+  getCurrencySymbol,
+} from '../../../utils/currencyNames.ts'
 
-function formatAmountNumber(value: string | number) {
+function formatAmountNumber(value: string | number, currency: string) {
   const n = typeof value === 'string' ? Number(value) : value
   const safe = Number.isFinite(n) ? n : 0
+  const decimals = getCurrencyDecimals(currency)
   return safe.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   })
 }
 
@@ -20,7 +24,7 @@ export function getMoneyDisplayParts(
   value: string | number,
 ): MoneyDisplayParts {
   const code = currency.trim().toUpperCase()
-  const amount = formatAmountNumber(value)
+  const amount = formatAmountNumber(value, code)
   const symbol = getCurrencySymbol(code) ?? null
   return { code, symbol, amount }
 }

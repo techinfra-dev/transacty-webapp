@@ -107,6 +107,17 @@ import {
   isValidKenyaMsisdn,
   normalizeKenyaMsisdn,
 } from '../utils/kenyaMarket.ts'
+import { useCreateVnPayoutMutation } from './useVnPayoutMutations.ts'
+import {
+  createVnPayoutPayloadSchema,
+  type VnPayoutFormPayload,
+  type VnPayoutInstance,
+} from '../services/vnPayoutSchemas.ts'
+import {
+  VIETNAM_PAYOUT_ORG,
+  isValidVietnamMsisdn,
+  normalizeVietnamMsisdn,
+} from '../utils/vietnamMarket.ts'
 import { getNgnVirtualAccount } from '../services/ngnVirtualAccountService.ts'
 import { isNgnBvnRequired } from '../services/ngnVirtualAccountSchemas.ts'
 import { PayoutPinError } from '../utils/payoutPinErrors.ts'
@@ -131,12 +142,15 @@ import {
   emptyNuvionPayoutPayload,
   initialKePayoutPayload,
   initialNgnPayoutPayload,
+  initialVnPayoutPayload,
   initialPayoutPayload,
   isPayoutSupportedWallet,
   minimumCadPayoutAmount,
   maximumCadPayoutAmount,
   minimumKesPayoutAmount,
   maximumKesPayoutAmount,
+  minimumVndPayoutAmount,
+  maximumVndPayoutAmount,
   minimumNuvionPayoutAmount,
   maximumNuvionPayoutAmount,
   minimumCpgPayoutAmount,
@@ -173,6 +187,8 @@ export function usePayoutFlow() {
     useState<CadPayoutInstance | null>(null)
   const [createdKePayout, setCreatedKePayout] =
     useState<KePayoutInstance | null>(null)
+  const [createdVnPayout, setCreatedVnPayout] =
+    useState<VnPayoutInstance | null>(null)
   const [createdNuvionPayout, setCreatedNuvionPayout] =
     useState<NuvionPayoutInstance | null>(null)
   const [createdKeStablecoinPayout, setCreatedKeStablecoinPayout] =
@@ -196,6 +212,9 @@ export function usePayoutFlow() {
   const [kePayload, setKePayload] = useState<KePayoutFormPayload>(
     initialKePayoutPayload,
   )
+  const [vnPayload, setVnPayload] = useState<VnPayoutFormPayload>(
+    initialVnPayoutPayload,
+  )
   const [nuvionPayload, setNuvionPayload] = useState<NuvionPayoutFormPayload>(
     emptyNuvionPayoutPayload,
   )
@@ -208,6 +227,7 @@ export function usePayoutFlow() {
   const createNgnPayoutMutation = useCreateNgnPayoutMutation()
   const createCadPayoutMutation = useCreateCadPayoutMutation()
   const createKePayoutMutation = useCreateKePayoutMutation()
+  const createVnPayoutMutation = useCreateVnPayoutMutation()
   const createKeStablecoinPayoutMutation = useCreateKeStablecoinPayoutMutation()
   const createNuvionPayoutMutation = useCreateNuvionPayoutMutation()
   const approveEurPayoutMutation = useApproveEurPayoutMutation()
@@ -310,6 +330,15 @@ export function usePayoutFlow() {
     [marketsQuery.data],
   )
 
+  const isVietnamMarketApproved = useMemo(
+    () =>
+      marketsQuery.data?.some(
+        (market) =>
+          market.market === 'vietnam' && market.entitlementStatus === 'approved',
+      ) ?? false,
+    [marketsQuery.data],
+  )
+
   const isKenyaMarketApproved = useMemo(
     () =>
       marketsQuery.data?.some(
@@ -342,6 +371,8 @@ export function usePayoutFlow() {
             ? Math.max(minimumNgnPayoutAmount, payoutLimits?.min ?? 0)
             : payoutRail === 'cad'
               ? Math.max(minimumCadPayoutAmount, payoutLimits?.min ?? 0)
+              : payoutRail === 'vnd'
+                ? Math.max(minimumVndPayoutAmount, payoutLimits?.min ?? 0)
               : payoutRail === 'kes'
                 ? Math.max(minimumKesPayoutAmount, payoutLimits?.min ?? 0)
                 : payoutRail === 'nuvion'
@@ -368,6 +399,9 @@ export function usePayoutFlow() {
     if (payoutRail === 'kes') {
       limits.push(maximumKesPayoutAmount)
     }
+    if (payoutRail === 'vnd') {
+      limits.push(maximumVndPayoutAmount)
+    }
     if (payoutRail === 'nuvion') {
       limits.push(maximumNuvionPayoutAmount)
     }
@@ -388,6 +422,8 @@ export function usePayoutFlow() {
             ? ngnPayload.amount
             : payoutRail === 'cad'
               ? cadPayload.amount
+              : payoutRail === 'vnd'
+                ? vnPayload.amount
               : payoutRail === 'kes'
                 ? kePayload.channel === 'bank'
                   ? nuvionPayload.amount || kePayload.amount
@@ -418,6 +454,9 @@ export function usePayoutFlow() {
     createdNgnPayout?.transactionId ||
     createdCadPayout?.transactionId ||
     createdKePayout?.transactionId ||
+    createdVnPayout?.transactionId ||
+    createdVnPayout?.id ||
+    createdVnPayout?.reference ||
     createdNuvionPayout?.transactionId ||
     createdKeStablecoinPayout?.transactionId ||
     createdEurPayout?.transactionId ||
@@ -480,6 +519,9 @@ export function usePayoutFlow() {
                     cadPayload.interac.name.trim().length > 0
                   : cadPayload.bill.billerId.trim().length > 0 ||
                     cadPayload.bill.accountNumber.trim().length > 0
+              : payoutRail === 'vnd'
+                ? vnPayload.benificiaryAccountInfo.number.trim().length > 0 ||
+                  vnPayload.benificiaryAccountInfo.holderName.trim().length > 0
               : payoutRail === 'kes'
                 ? kePayload.channel === 'bank'
                   ? nuvionPayload.accountHolderName.trim().length > 0 ||
@@ -518,6 +560,9 @@ export function usePayoutFlow() {
                     cadPayload.interac.name.trim().length > 0
                   : cadPayload.bill.billerId.trim().length > 0 &&
                     cadPayload.bill.accountNumber.trim().length > 0
+              : payoutRail === 'vnd'
+                ? vnPayload.cardHolderInfo.firstName.trim().length > 0 ||
+                  vnPayload.cardHolderInfo.lastName.trim().length > 0
               : payoutRail === 'kes'
                 ? kePayload.channel === 'bank'
                   ? nuvionPayload.accountHolderName.trim().length > 0 &&
@@ -617,7 +662,7 @@ export function usePayoutFlow() {
       return BANGLADESH_RAIL_PAUSE_COPY
     }
     if (!isPayoutSupportedWallet(wallet)) {
-      return 'Payouts are available for BRL, NGN, CAD, KES, USD, AED, GHS, TZS, MXN, USDT, and USDC wallets only.'
+      return 'Payouts are available for BRL, NGN, CAD, KES, VND, USD, AED, GHS, TZS, MXN, USDT, and USDC wallets only.'
     }
     if (wallet.status.toLowerCase() !== 'active') {
       return 'Selected wallet must be active to send a payout.'
@@ -654,6 +699,12 @@ export function usePayoutFlow() {
       if (portalEnvironment !== KENYA_LIVE_ONLY_ENVIRONMENT) {
         return KENYA_LIVE_ONLY_COPY
       }
+    }
+    if (
+      getPayoutRailForWallet(wallet) === 'vnd' &&
+      !isVietnamMarketApproved
+    ) {
+      return 'Vietnam market access must be approved before sending VND payouts.'
     }
     if (getPayoutRailForWallet(wallet) === 'nuvion' && !isNuvionApproved) {
       return 'Register and get your Nuvion entity approved in Settings → Markets before sending these payouts.'
@@ -780,6 +831,26 @@ export function usePayoutFlow() {
       }
       if (!ngnPayload.accountName.trim()) {
         return 'Verify the account to confirm the recipient name before continuing.'
+      }
+      return null
+    }
+
+    if (payoutRail === 'vnd') {
+      const account = vnPayload.benificiaryAccountInfo
+      if (!account.holderName.trim()) {
+        return 'Enter the account holder name.'
+      }
+      if (!isValidVietnamMsisdn(account.number)) {
+        return 'Enter a valid Vietnamese MoMo number (10 digits starting with 0).'
+      }
+      if (
+        normalizeVietnamMsisdn(vnPayload.confirmAccountNumber) !==
+        normalizeVietnamMsisdn(account.number)
+      ) {
+        return 'Account number and confirmation do not match'
+      }
+      if (!account.personalId.trim()) {
+        return 'Enter the beneficiary national ID.'
       }
       return null
     }
@@ -1211,6 +1282,53 @@ export function usePayoutFlow() {
       return
     }
 
+    if (payoutRail === 'vnd') {
+      const account = vnPayload.benificiaryAccountInfo
+      const parsedPayload = createVnPayoutPayloadSchema.safeParse({
+        environment: portalEnvironment,
+        amount: vnPayload.amount.trim(),
+        benificiaryAccountInfo: {
+          number: normalizeVietnamMsisdn(account.number),
+          holderName: account.holderName.trim(),
+          personalId: account.personalId.trim(),
+          // MoMo is the only destination for now; bank accounts come later.
+          ...VIETNAM_PAYOUT_ORG,
+        },
+        confirmAccountNumber: normalizeVietnamMsisdn(
+          vnPayload.confirmAccountNumber,
+        ),
+        cardHolderInfo: {
+          firstName: vnPayload.cardHolderInfo.firstName.trim(),
+          lastName: vnPayload.cardHolderInfo.lastName.trim(),
+          email: vnPayload.cardHolderInfo.email.trim(),
+          phone: vnPayload.cardHolderInfo.phone.trim(),
+        },
+      })
+      if (!parsedPayload.success) {
+        setClientError(
+          parsedPayload.error.issues[0]?.message || 'Invalid VND payout request.',
+        )
+        return
+      }
+
+      try {
+        const response = await createVnPayoutMutation.mutateAsync(
+          parsedPayload.data,
+        )
+        if (response.kind === 'queued') {
+          setQueuedApproval(response.approval)
+        } else {
+          setCreatedVnPayout(response.payout)
+        }
+        setStep(5)
+      } catch (error) {
+        if (error instanceof PayoutPinError) {
+          return
+        }
+      }
+      return
+    }
+
     if (payoutRail === 'kes' && kePayload.channel === 'stablecoin') {
       if (!stablecoinQuote?.quoteId) {
         setClientError('Get a fresh quote before confirming this payout.')
@@ -1478,11 +1596,18 @@ export function usePayoutFlow() {
       (getPayoutRailForWallet(selectedWallet) !== 'kes' ||
         (isKenyaMarketApproved &&
           portalEnvironment === KENYA_LIVE_ONLY_ENVIRONMENT)) &&
+      (getPayoutRailForWallet(selectedWallet) !== 'vnd' ||
+        isVietnamMarketApproved) &&
       (getPayoutRailForWallet(selectedWallet) !== 'nuvion' || isNuvionApproved)
     : false
 
   const isAccountConfirmationMatched =
-    payoutRail === 'ngn'
+    payoutRail === 'vnd'
+      ? vnPayload.confirmAccountNumber.trim().length > 0 &&
+        isValidVietnamMsisdn(vnPayload.benificiaryAccountInfo.number) &&
+        normalizeVietnamMsisdn(vnPayload.confirmAccountNumber) ===
+          normalizeVietnamMsisdn(vnPayload.benificiaryAccountInfo.number)
+    : payoutRail === 'ngn'
       ? ngnPayload.confirmAccountNumber.trim().length > 0 &&
         ngnPayload.confirmAccountNumber.trim() ===
           ngnPayload.accountNumber.trim()
@@ -1511,6 +1636,7 @@ export function usePayoutFlow() {
     createNgnPayoutMutation.isPending ||
     createCadPayoutMutation.isPending ||
     createKePayoutMutation.isPending ||
+    createVnPayoutMutation.isPending ||
     createKeStablecoinPayoutMutation.isPending ||
     createNuvionPayoutMutation.isPending
 
@@ -1544,6 +1670,10 @@ export function usePayoutFlow() {
               ? createCadPayoutMutation.isError
                 ? createCadPayoutMutation.error.message
                 : undefined
+              : payoutRail === 'vnd'
+                ? createVnPayoutMutation.isError
+                  ? createVnPayoutMutation.error.message
+                  : undefined
               : payoutRail === 'kes'
                 ? createKePayoutMutation.isError
                   ? createKePayoutMutation.error.message
@@ -1564,6 +1694,7 @@ export function usePayoutFlow() {
     setCreatedNgnPayout(null)
     setCreatedCadPayout(null)
     setCreatedKePayout(null)
+    setCreatedVnPayout(null)
     setCreatedNuvionPayout(null)
     setCreatedKeStablecoinPayout(null)
     setStablecoinQuote(null)
@@ -1576,6 +1707,7 @@ export function usePayoutFlow() {
     setNgnPayload(initialNgnPayoutPayload)
     setCadPayload(initialCadPayoutPayload)
     setKePayload(initialKePayoutPayload)
+    setVnPayload(initialVnPayoutPayload)
     setNuvionPayload(emptyNuvionPayoutPayload)
     setSelectedWalletId(
       wallets.find((wallet) => isPayoutSupportedWallet(wallet))?.id ??
@@ -1598,6 +1730,7 @@ export function usePayoutFlow() {
     createdNgnPayout,
     createdCadPayout,
     createdKePayout,
+    createdVnPayout,
     createdNuvionPayout,
     createdKeStablecoinPayout,
     stablecoinQuote,
@@ -1617,6 +1750,8 @@ export function usePayoutFlow() {
     setCadPayload,
     kePayload,
     setKePayload,
+    vnPayload,
+    setVnPayload,
     nuvionPayload,
     setNuvionPayload,
     payoutRail,
@@ -1630,6 +1765,7 @@ export function usePayoutFlow() {
     createNgnPayoutMutation,
     createCadPayoutMutation,
     createKePayoutMutation,
+    createVnPayoutMutation,
     createKeStablecoinPayoutMutation,
     createNuvionPayoutMutation,
     approveEurPayoutMutation,

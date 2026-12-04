@@ -5,6 +5,7 @@ import { CpgPayoutSuccessView } from '../components/payouts/CpgPayoutSuccessView
 import { EurPayoutSuccessView } from '../components/payouts/EurPayoutSuccessView.tsx'
 import { CadPayoutSuccessView } from '../components/payouts/CadPayoutSuccessView.tsx'
 import { KesPayoutSuccessView } from '../components/payouts/KesPayoutSuccessView.tsx'
+import { VnPayoutSuccessView } from '../components/payouts/VnPayoutSuccessView.tsx'
 import { KesStablecoinPayoutSuccessView } from '../components/payouts/KesStablecoinPayoutSuccessView.tsx'
 import { NuvionPayoutSuccessView } from '../components/payouts/NuvionPayoutSuccessView.tsx'
 import { NgnPayoutSuccessView } from '../components/payouts/NgnPayoutSuccessView.tsx'
@@ -108,6 +109,14 @@ export function DashboardPayoutsPage() {
             isPolling={flow.kePayoutStatusQuery.isFetching}
             onCreateAnother={flow.handleResetFlow}
           />
+        ) : flow.payoutRail === 'vnd' && flow.createdVnPayout ? (
+          <VnPayoutSuccessView
+            environment={flow.portalEnvironment}
+            vnPayload={flow.vnPayload}
+            createdPayout={flow.createdVnPayout}
+            formattedPreviewAmount={flow.formattedPreviewAmount}
+            onCreateAnother={flow.handleResetFlow}
+          />
         ) : flow.payoutRail === 'cpg' && flow.createdCpgPayout ? (
           <CpgPayoutSuccessView
             environment={flow.portalEnvironment}
@@ -184,10 +193,13 @@ export function DashboardPayoutsPage() {
                                   ? flow.portalEnvironment !== 'live'
                                     ? KENYA_LIVE_ONLY_COPY
                                     : 'Kenya market access must be approved before KES payouts are available.'
+                                  : flow.payoutRail === 'vnd' &&
+                                      !flow.marketsQuery.isPending
+                                    ? 'Vietnam market access must be approved before VND payouts are available.'
                                   : flow.payoutRail === 'nuvion' &&
                                       !flow.nuvionEntityQuery.isPending
                                     ? 'Register and get your Nuvion entity approved in Settings → Markets before these payouts are available.'
-                                : 'Payouts are available for BRL, NGN, CAD, KES, USD, AED, GHS, TZS, MXN, USDT, and USDC wallets only.'}
+                                : 'Payouts are available for BRL, NGN, CAD, KES, VND, USD, AED, GHS, TZS, MXN, USDT, and USDC wallets only.'}
                     </p>
                   ) : flow.clientError ? (
                     <p className="payout-alert payout-alert--panel">{flow.clientError}</p>
@@ -211,6 +223,8 @@ export function DashboardPayoutsPage() {
                   setCadPayload={flow.setCadPayload}
                   kePayload={flow.kePayload}
                   setKePayload={flow.setKePayload}
+                  vnPayload={flow.vnPayload}
+                  setVnPayload={flow.setVnPayload}
                   nuvionPayload={flow.nuvionPayload}
                   setNuvionPayload={flow.setNuvionPayload}
                   nuvionEntityApproved={flow.isNuvionApproved}
@@ -262,6 +276,7 @@ export function DashboardPayoutsPage() {
               ngnPayload={flow.ngnPayload}
               cadPayload={flow.cadPayload}
               kePayload={flow.kePayload}
+              vnPayload={flow.vnPayload}
               nuvionPayload={flow.nuvionPayload}
               formattedPreviewAmount={flow.formattedPreviewAmount}
               hasBeneficiaryDetails={flow.hasBeneficiaryDetails}
@@ -296,6 +311,8 @@ export function DashboardPayoutsPage() {
                         : flow.kePayload.channel === 'stablecoin'
                           ? 'You are about to convert KES to USDT/USDC and send it on-chain. KES will be debited immediately — there is no approval queue for this rail.'
                           : 'You are about to send a real KES M-Pesa payout. KES will be debited from your wallet and transfers cannot be reversed.'
+                      : flow.payoutRail === 'vnd'
+                        ? 'You are about to send a real Vietnam VND payout to a MoMo e-wallet. VND will be debited from your wallet and transfers cannot be reversed.'
                       : flow.payoutRail === 'nuvion'
                         ? 'You are about to send a real Nuvion payout. Funds will be debited from your wallet and transfers cannot be reversed.'
                     : 'You are about to submit a real payout in the live environment. This may move real funds.'

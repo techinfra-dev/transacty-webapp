@@ -7,6 +7,7 @@ export const MARKET_FLAG_CODES: Record<string, string> = {
   nigeria: 'ng',
   canada: 'ca',
   kenya: 'ke',
+  vietnam: 'vn',
 }
 
 /** Fiat currencies that map 1:1 to a country flag (no crypto badge). */
@@ -17,6 +18,7 @@ export const FIAT_CURRENCY_FLAG_CODES: Record<string, string> = {
   NGN: 'ng',
   CAD: 'ca',
   KES: 'ke',
+  VND: 'vn',
   EUR: 'eu',
   USD: 'us',
 }

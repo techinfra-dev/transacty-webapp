@@ -13,6 +13,7 @@ export const KNOWN_MERCHANT_MARKETS = [
   'nigeria',
   'canada',
   'kenya',
+  'vietnam',
   'pyusd',
 ] as const
 

@@ -1,11 +1,15 @@
-import { getCurrencyFullName } from '../../../../utils/currencyNames.ts'
+import {
+  getCurrencyDecimals,
+  getCurrencyFullName,
+} from '../../../../utils/currencyNames.ts'
 
 export function formatPayoutMoney(currency: string, amountText: string) {
   const amountNumber = Number(amountText)
   const amount = Number.isFinite(amountNumber) ? amountNumber : 0
+  const decimals = getCurrencyDecimals(currency)
   return `${currency} ${amount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   })}`
 }
 

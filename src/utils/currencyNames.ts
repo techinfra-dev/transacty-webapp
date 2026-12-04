@@ -5,6 +5,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   NGN: '₦',
   CAD: 'CA$',
   KES: 'KSh',
+  VND: '₫',
   USD: '$',
   USDT: '₮',
   USDC: '$',
@@ -29,6 +30,7 @@ const CURRENCY_FULL_NAMES: Record<string, string> = {
   AUD: 'Australian Dollar',
   CAD: 'Canadian Dollar',
   KES: 'Kenyan Shilling',
+  VND: 'Vietnamese Dong',
   SGD: 'Singapore Dollar',
   AED: 'UAE Dirham',
   SAR: 'Saudi Riyal',
@@ -42,6 +44,17 @@ const CURRENCY_FULL_NAMES: Record<string, string> = {
   JPY: 'Japanese Yen',
   CNY: 'Chinese Yuan',
   HKD: 'Hong Kong Dollar',
+}
+
+/**
+ * Currencies with no minor unit. Formatting these with 2 decimals shows an
+ * amount 100x off and produces values the rail will reject.
+ */
+const ZERO_DECIMAL_CURRENCIES = new Set(['VND', 'JPY', 'KRW'])
+
+/** Number of decimal places to display for a currency. */
+export function getCurrencyDecimals(code: string) {
+  return ZERO_DECIMAL_CURRENCIES.has(code.trim().toUpperCase()) ? 0 : 2
 }
 
 let displayNames: Intl.DisplayNames | undefined

@@ -7,12 +7,20 @@ import type { CpgPayoutFormPayload } from '../../services/cpgPayoutFormTypes.ts'
 import type { NgnPayoutFormPayload } from '../../services/ngnPayoutSchemas.ts'
 import type { CadPayoutFormPayload } from '../../services/cadPayoutSchemas.ts'
 import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
+import type { VnPayoutFormPayload } from '../../services/vnPayoutSchemas.ts'
 import {
   initialNuvionPayoutPayload,
   type NuvionPayoutFormPayload,
 } from '../../services/nuvionPayoutSchemas.ts'
 import type { EurPayoutUserDetails } from '../../services/eurPayoutSchemas.ts'
 import { isBangladeshRailPausedForWallet } from '../../utils/bangladeshRailPause.ts'
+import {
+  VIETNAM_MAX_AMOUNT,
+  VIETNAM_MIN_AMOUNT,
+  VIETNAM_PAYOUT_CURRENCY,
+  VIETNAM_PAYOUT_ORG,
+  isVietnamMarket,
+} from '../../utils/vietnamMarket.ts'
 import {
   isNuvionPayoutCurrency,
   NUVION_MAXIMUM_PAYOUT_AMOUNT,
@@ -44,6 +52,9 @@ export const NIGERIA_PAYOUT_CURRENCY = 'NGN'
 export const CANADA_PAYOUT_CURRENCY = 'CAD'
 export const minimumCadPayoutAmount = 1
 export const maximumCadPayoutAmount = 50_000
+export const VIETNAM_PAYOUT_CURRENCY_CODE = VIETNAM_PAYOUT_CURRENCY
+export const minimumVndPayoutAmount = VIETNAM_MIN_AMOUNT
+export const maximumVndPayoutAmount = VIETNAM_MAX_AMOUNT
 export const KENYA_PAYOUT_CURRENCY = 'KES'
 export const minimumKesPayoutAmount = 20
 export const maximumKesPayoutAmount = 250_000
@@ -58,6 +69,7 @@ export type PayoutRail =
   | 'ngn'
   | 'cad'
   | 'kes'
+  | 'vnd'
   | 'nuvion'
 
 /** Bangladesh BDT payouts via POST /portal/me/payouts. */
@@ -98,6 +110,9 @@ export function getPayoutRailForWallet(
   if (code === KENYA_PAYOUT_CURRENCY || market === 'kenya') {
     return 'kes'
   }
+  if (code === VIETNAM_PAYOUT_CURRENCY || isVietnamMarket(market)) {
+    return 'vnd'
+  }
   // Nuvion own-currency payouts (CAD stays Tekko; KES momo stays Tekko KE).
   if (isNuvionPayoutCurrency(code) && code !== KENYA_PAYOUT_CURRENCY) {
     return 'nuvion'
@@ -129,6 +144,7 @@ export function isPayoutSupportedCurrency(currency: string) {
     code === NIGERIA_PAYOUT_CURRENCY ||
     code === CANADA_PAYOUT_CURRENCY ||
     code === KENYA_PAYOUT_CURRENCY ||
+    code === VIETNAM_PAYOUT_CURRENCY ||
     isNuvionPayoutCurrency(code) ||
     code === EUR_PAYOUT_SETTLEMENT_CURRENCY ||
     code === INDIA_PAYOUT_SETTLEMENT_CURRENCY
@@ -222,6 +238,18 @@ export const initialKePayoutPayload: KePayoutFormPayload = {
   stablecoinCurrency: 'USDT',
   recipientAddress: '',
   chain: '',
+}
+
+export const initialVnPayoutPayload: VnPayoutFormPayload = {
+  amount: '',
+  benificiaryAccountInfo: {
+    number: '',
+    holderName: '',
+    personalId: '',
+    ...VIETNAM_PAYOUT_ORG,
+  },
+  confirmAccountNumber: '',
+  cardHolderInfo: initialCardHolderInfo,
 }
 
 export const emptyNuvionPayoutPayload: NuvionPayoutFormPayload =

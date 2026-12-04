@@ -6,6 +6,7 @@ import { usePortalRole } from '../../../hooks/usePortalRole.ts'
 import { useUiPreferencesStore } from '../../../store/uiPreferencesStore.ts'
 import { BrazilPixPayinDialog } from '../components/BrazilPixPayinDialog.tsx'
 import { KenyaMpesaCollectDialog } from '../components/KenyaMpesaCollectDialog.tsx'
+import { VietnamPayinDialog } from '../components/VietnamPayinDialog.tsx'
 import { NgnVirtualAccountDialog } from '../components/NgnVirtualAccountDialog.tsx'
 import { WalletActivityTable } from '../components/wallet/WalletActivityTable.tsx'
 import { WalletOverviewCard } from '../components/wallet/WalletOverviewCard.tsx'
@@ -15,6 +16,7 @@ import {
   KENYA_LIVE_ONLY_ENVIRONMENT,
   isKenyaWallet as isKenyaKesWallet,
 } from '../utils/kenyaMarket.ts'
+import { isVietnamWallet as isVietnamVndWallet } from '../utils/vietnamMarket.ts'
 import {
   getActivatedWallets,
   getWalletDisplayLabel,
@@ -87,6 +89,7 @@ export function DashboardWalletPage() {
   )
   const [isPixPayinOpen, setIsPixPayinOpen] = useState(false)
   const [isKeCollectOpen, setIsKeCollectOpen] = useState(false)
+  const [isVnPayinOpen, setIsVnPayinOpen] = useState(false)
   const [isNgnVirtualAccountOpen, setIsNgnVirtualAccountOpen] = useState(false)
   const portalEnvironment = usePortalEnvironmentStore((state) => state.environment)
 
@@ -107,6 +110,7 @@ export function DashboardWalletPage() {
   const isNigeriaWallet = activeWallet ? isNigeriaNgnWallet(activeWallet) : false
   const isCanadaWallet = activeWallet ? isCanadaCadWallet(activeWallet) : false
   const isKenyaWallet = activeWallet ? isKenyaKesWallet(activeWallet) : false
+  const isVietnamWallet = activeWallet ? isVietnamVndWallet(activeWallet) : false
 
   useEffect(() => {
     if (va === 'bvn' && isNigeriaWallet) {
@@ -143,12 +147,16 @@ export function DashboardWalletPage() {
     if (isKenyaWallet) {
       return `${getWalletDisplayLabel(activeWallet)} · M-Pesa collect and payout`
     }
+    if (isVietnamWallet) {
+      return `${getWalletDisplayLabel(activeWallet)} · Bank VA / MoMo / VietQR collect · MoMo payout`
+    }
     return `${getWalletDisplayLabel(activeWallet)} · ${code} merchant pocket`
   }, [
     activeWallet,
     isBrazilWallet,
     isCanadaWallet,
     isKenyaWallet,
+    isVietnamWallet,
     isIndiaUsdtWallet,
     isNigeriaWallet,
     isPyusdWallet,
@@ -241,6 +249,15 @@ export function DashboardWalletPage() {
               M-Pesa collect
             </Button>
           ) : null}
+          {isVietnamWallet && canWriteMoney ? (
+            <Button
+              variant="ghost"
+              className={outlineBtn}
+              onClick={() => setIsVnPayinOpen(true)}
+            >
+              VND pay-in
+            </Button>
+          ) : null}
           {activeWallet && isPayoutSupportedWallet(activeWallet) ? (
             <Button
               className="dash-btn-primary"
@@ -288,6 +305,11 @@ export function DashboardWalletPage() {
       <KenyaMpesaCollectDialog
         isOpen={isKeCollectOpen}
         onClose={() => setIsKeCollectOpen(false)}
+      />
+
+      <VietnamPayinDialog
+        isOpen={isVnPayinOpen}
+        onClose={() => setIsVnPayinOpen(false)}
       />
 
       <NgnVirtualAccountDialog

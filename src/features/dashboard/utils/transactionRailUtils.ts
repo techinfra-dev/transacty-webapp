@@ -27,6 +27,7 @@ export const transactionRailFilterOptions: {
   { value: 'nigeria', label: 'Nigeria' },
   { value: 'canada', label: 'Canada' },
   { value: 'kenya', label: 'Kenya' },
+  { value: 'vietnam', label: 'Vietnam' },
   { value: 'pyusd', label: 'PYUSD' },
 ]
 
@@ -89,6 +90,7 @@ const CURRENCY_TRANSACTION_RAIL: Record<string, TransactionRailApi> = {
   NGN: 'nigeria',
   CAD: 'canada',
   KES: 'kenya',
+  VND: 'vietnam',
   INR: 'india',
   EUR: 'europe',
 }
