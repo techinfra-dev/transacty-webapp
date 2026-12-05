@@ -69,10 +69,10 @@ export const NUVION_MINIMUM_PAYOUT_AMOUNT = 1
 export const NUVION_MAXIMUM_PAYOUT_AMOUNT = 1_000_000
 
 export const NUVION_ONBOARDING_COPY =
-  'Register your business with Nuvion once per environment to send USD, AED, GHS, TZS, MXN, and KES bank payouts.'
+  'Complete your business entity registration once per environment to enable dedicated customer pay-in accounts and payouts in USD, AED, GHS, TZS, and MXN.'
 
 export const NUVION_ENTITY_APPROVED_COPY =
-  'Nuvion entity approved. You can send payouts in currencies your Nuvion account holds.'
+  'Business entity approved. You can send payouts in currencies your account holds.'
 
 export function isNuvionPayoutCurrency(
   currency: string | null | undefined,

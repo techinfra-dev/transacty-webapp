@@ -123,9 +123,9 @@ export function PayoutWalletStep({
                           : payoutRail === 'cad'
                             ? `${CANADA_PAYOUT_CURRENCY} wallet · bank / Interac / bill payout`
                             : payoutRail === 'kes'
-                              ? `${KENYA_PAYOUT_CURRENCY} wallet · M-Pesa / Nuvion bank`
+                              ? `${KENYA_PAYOUT_CURRENCY} wallet · M-Pesa / bank transfer`
                               : payoutRail === 'nuvion'
-                                ? `${code} wallet · Nuvion payout`
+                                ? `${code} wallet · payout`
                             : walletSubtitle(wallet)
                   : 'Payouts not available for this wallet yet'}
               </span>

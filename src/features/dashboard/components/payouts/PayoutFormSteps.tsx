@@ -232,11 +232,11 @@ export function PayoutFormSteps({
             : payoutRail === 'cad'
               ? 'Canada settlement pocket · bank / Interac / bill payout'
               : payoutRail === 'kes'
-                ? 'Kenya settlement pocket · M-Pesa or Nuvion bank EFT'
+                ? 'Kenya settlement pocket · M-Pesa or bank EFT'
                 : payoutRail === 'vnd'
                   ? 'Vietnam settlement pocket · MoMo e-wallet payout'
                 : payoutRail === 'nuvion'
-                  ? 'Nuvion own-currency payout'
+                  ? 'Own-currency payout'
                 : undefined
 
   // Limits and balance live in the amount card — this only carries what the
@@ -261,7 +261,7 @@ export function PayoutFormSteps({
       return 'VND amounts are whole dong — no decimals. MoMo transfers cannot be reversed once submitted.'
     }
     if (payoutRail === 'nuvion') {
-      return 'Nuvion payouts cannot be reversed once submitted.'
+      return 'Payouts cannot be reversed once submitted.'
     }
     return null
   })()
@@ -292,7 +292,7 @@ export function PayoutFormSteps({
                           : payoutRail === 'vnd'
                             ? 'Enter how much VND to send from your Vietnam wallet to a MoMo e-wallet. Whole dong only.'
                           : payoutRail === 'nuvion'
-                            ? `Enter how much ${displayCurrency || 'funds'} to send via Nuvion.`
+                            ? `Enter how much ${displayCurrency || 'funds'} to send from your ${displayCurrency || 'selected'} wallet.`
                         : 'Enter how much to send from the selected wallet.'}
             </p>
 
@@ -637,7 +637,7 @@ export function PayoutFormSteps({
               </h2>
               <p className="payout-panel-section-desc sm:col-span-2">
                 {kePayload.channel === 'bank'
-                  ? 'Confirm the Nuvion bank recipient before submitting. Transfers cannot be reversed once sent.'
+                  ? 'Confirm the bank recipient before submitting. Transfers cannot be reversed once sent.'
                   : kePayload.channel === 'stablecoin'
                     ? 'Confirm the quote and destination before submitting. Quotes expire — refresh if needed.'
                   : 'Confirm the M-Pesa recipient before submitting. Transfers cannot be reversed once sent.'}
@@ -729,7 +729,7 @@ export function PayoutFormSteps({
                 Review payout
               </h2>
               <p className="payout-panel-section-desc sm:col-span-2">
-                Confirm the Nuvion destination before submitting. Transfers
+                Confirm the beneficiary destination before submitting. Transfers
                 cannot be reversed once sent.
               </p>
               <div className="sm:col-span-2 rounded-lg border border-(--color-accent)/35 bg-(--color-card) p-4 [font-family:var(--font-body)] text-sm text-(--color-foreground)">

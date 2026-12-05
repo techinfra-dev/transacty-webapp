@@ -8,6 +8,7 @@ import {
   getStableIdempotencyKey,
   releaseIdempotencyKey,
 } from '../../../utils/idempotency.ts'
+import { stripInternalProviderNames } from '../../../utils/stripProviderNames.ts'
 import { assertNotPayoutPinError } from '../utils/payoutPinErrors.ts'
 import { parsePayoutCreateResponse } from './payoutCreateResult.ts'
 import {
@@ -18,20 +19,10 @@ import {
 
 function getPayoutApiErrorMessage(error: unknown) {
   function normalizeMessage(rawMessage: string) {
-    const trimmedMessage = rawMessage.trim()
-    if (trimmedMessage.length === 0) {
-      return ''
-    }
-
-    const withoutProviderName = trimmedMessage
-      .replace(/payok account inquiry failed[:\s-]*/gi, '')
-      .replace(/payok/gi, '')
-      .trim()
-
+    const withoutProviderName = stripInternalProviderNames(rawMessage)
     if (withoutProviderName.length === 0) {
       return 'Unable to create payout request right now.'
     }
-
     return withoutProviderName
   }
 

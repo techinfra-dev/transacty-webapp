@@ -46,9 +46,9 @@ export function NuvionGetStartedCard() {
 
   if (entityQuery.isPending) {
     return (
-      <SettingsCard title="Nuvion" description={NUVION_ONBOARDING_COPY}>
+      <SettingsCard title="Business entity" description={NUVION_ONBOARDING_COPY}>
         <div className="flex min-h-[80px] items-center justify-center">
-          <LoadingSpinner label="Checking Nuvion entity…" />
+          <LoadingSpinner label="Checking business entity…" />
         </div>
       </SettingsCard>
     )
@@ -56,11 +56,11 @@ export function NuvionGetStartedCard() {
 
   if (entityQuery.isError) {
     return (
-      <SettingsCard title="Nuvion" description={NUVION_ONBOARDING_COPY}>
+      <SettingsCard title="Business entity" description={NUVION_ONBOARDING_COPY}>
         <p className="settings-error settings-error--inline">
           {entityQuery.error instanceof Error
             ? entityQuery.error.message
-            : 'Unable to load Nuvion entity status.'}
+            : 'Unable to load business entity status.'}
         </p>
       </SettingsCard>
     )
@@ -71,7 +71,7 @@ export function NuvionGetStartedCard() {
 
   if (entity && isNuvionEntityApproved(status)) {
     return (
-      <SettingsCard title="Nuvion" description={NUVION_ENTITY_APPROVED_COPY}>
+      <SettingsCard title="Business entity" description={NUVION_ENTITY_APPROVED_COPY}>
         <div className="flex flex-wrap items-center gap-2">
           <span className={statusPillClass(status)}>
             {formatNuvionEntityStatus(status)}
@@ -91,8 +91,8 @@ export function NuvionGetStartedCard() {
   if (entity && isNuvionEntityPending(status)) {
     return (
       <SettingsCard
-        title="Nuvion"
-        description="Your Nuvion entity is under review. Payouts unlock once status is approved."
+        title="Business entity"
+        description="Your business entity is under review. Payouts unlock once status is approved."
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className={statusPillClass(status)}>
@@ -113,8 +113,8 @@ export function NuvionGetStartedCard() {
   if (entity && isNuvionEntityTerminalFailure(status)) {
     return (
       <SettingsCard
-        title="Nuvion"
-        description="Nuvion could not approve this entity. Contact support — there is no retry from the portal today."
+        title="Business entity"
+        description="Your business entity could not be approved. Contact support — there is no retry from the portal today."
       >
         <span className={statusPillClass(status)}>
           {formatNuvionEntityStatus(status)}
@@ -125,7 +125,7 @@ export function NuvionGetStartedCard() {
 
   return (
     <SettingsCard
-      title="Get started with Nuvion"
+      title="Complete business entity setup"
       description={NUVION_ONBOARDING_COPY}
     >
       <div className="flex flex-wrap items-center gap-2">

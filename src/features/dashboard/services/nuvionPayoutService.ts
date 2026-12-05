@@ -12,6 +12,7 @@ import { assertNotPayoutPinError } from '../utils/payoutPinErrors.ts'
 import { parsePayoutCreateResponse } from './payoutCreateResult.ts'
 import type { PayoutCreateResult } from './payoutCreateResult.ts'
 import type { PortalEnvironment } from '../../../types/portalEnvironment.ts'
+import { stripInternalProviderNames } from '../../../utils/stripProviderNames.ts'
 import {
   createNuvionPayoutPayloadSchema,
   nuvionPayoutInstanceSchema,
@@ -22,6 +23,7 @@ import {
 const PAYOUTS_PATH = 'me/nuvion/payouts'
 
 function getNuvionPayoutApiErrorMessage(error: unknown) {
+  const fallback = 'Unable to complete the payout right now.'
   if (error instanceof AxiosError && error.response?.data) {
     const responseData = error.response.data as {
       message?: unknown
@@ -30,19 +32,19 @@ function getNuvionPayoutApiErrorMessage(error: unknown) {
     }
     const merchantMessage = responseData.merchantFacingError?.message
     if (typeof merchantMessage === 'string' && merchantMessage.trim()) {
-      return merchantMessage.trim()
+      return stripInternalProviderNames(merchantMessage) || fallback
     }
     if (typeof responseData.message === 'string' && responseData.message.trim()) {
-      return responseData.message.trim()
+      return stripInternalProviderNames(responseData.message) || fallback
     }
     if (typeof responseData.error === 'string' && responseData.error.trim()) {
-      return responseData.error.trim()
+      return stripInternalProviderNames(responseData.error) || fallback
     }
   }
   if (error instanceof Error && error.message.trim()) {
-    return error.message
+    return stripInternalProviderNames(error.message) || fallback
   }
-  return 'Unable to complete the Nuvion payout right now.'
+  return fallback
 }
 
 export async function createNuvionPayout(

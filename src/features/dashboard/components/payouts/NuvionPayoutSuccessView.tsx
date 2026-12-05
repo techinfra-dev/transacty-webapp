@@ -39,13 +39,13 @@ export function NuvionPayoutSuccessView({
 
   return (
     <section className="payout-success">
-      <span className="payout-success-badge">Nuvion payout created</span>
+      <span className="payout-success-badge">Payout created</span>
       <h2 className="payout-success-title">
         {isSent
           ? 'Payout sent'
           : isFailed
             ? 'Payout could not be completed'
-            : 'Nuvion payout in progress'}
+            : 'Payout in progress'}
       </h2>
       <p className="payout-success-desc">
         {isSent
@@ -80,7 +80,7 @@ export function NuvionPayoutSuccessView({
         </div>
         {payout.nuvionTransferId ? (
           <div>
-            <p className="payout-summary-label">Nuvion transfer</p>
+            <p className="payout-summary-label">Transfer reference</p>
             <p className="payout-summary-value font-[ui-monospace,monospace] text-xs">
               {payout.nuvionTransferId}
             </p>
