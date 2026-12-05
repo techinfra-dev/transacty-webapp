@@ -1,3 +1,4 @@
+import { stripInternalProviderNames } from '../../../../utils/stripProviderNames.ts'
 import { formatWalletMoney } from '../../utils/walletFormatters.ts'
 import type {
   TransactionItem,
@@ -62,7 +63,11 @@ export function getTransactionMethodLabel(
 ) {
   const product = readTyltProduct(transaction.metadata)
   if (product) {
-    return TYLT_PRODUCT_LABELS[product] ?? toTitleCase(product)
+    return (
+      TYLT_PRODUCT_LABELS[product] ??
+      (stripInternalProviderNames(toTitleCase(product.replace(/[-_]+/g, ' '))) ||
+        'Payment')
+    )
   }
   const label = transaction.railLabel?.trim()
   if (label) {

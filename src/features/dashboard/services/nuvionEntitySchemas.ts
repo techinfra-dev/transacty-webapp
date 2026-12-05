@@ -42,7 +42,7 @@ export const nuvionEntitySchema = z
     nuvionEntityId: (value.nuvionEntityId ?? value.id ?? '').trim(),
   }))
   .refine((value) => value.nuvionEntityId.length > 0, {
-    message: 'Nuvion entity id is missing.',
+    message: 'Business entity ID is missing.',
   })
 
 export type NuvionAddress = z.infer<typeof nuvionAddressSchema>

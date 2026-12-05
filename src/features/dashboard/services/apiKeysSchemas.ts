@@ -11,7 +11,7 @@ export const API_KEY_SCOPE_OPTIONS = [
   { value: 'wallets:read', label: 'Wallets · read' },
   { value: 'transfer:create', label: 'Transfer · create' },
   { value: 'internal_transfer:create', label: 'Internal transfer · create' },
-  { value: 'tylt:internal_transfer', label: 'TYLT · internal transfer' },
+  { value: 'tylt:internal_transfer', label: 'Internal transfer (partner)' },
   { value: '*', label: 'All scopes (*)' },
 ] as const
 

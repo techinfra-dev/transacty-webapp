@@ -192,14 +192,14 @@ export function PayoutPinnedSummary({
         ) : payoutRail === 'kes' ? (
           <p className="payout-summary-value payout-summary-value--muted">
             {kePayload.channel === 'bank'
-              ? 'Kenya bank EFT (Nuvion)'
+              ? 'Kenya bank EFT'
               : kePayload.channel === 'stablecoin'
                 ? `Kenya KES → ${kePayload.stablecoinCurrency}`
                 : 'Kenya M-Pesa payout'}
           </p>
         ) : payoutRail === 'nuvion' ? (
           <p className="payout-summary-value payout-summary-value--muted">
-            Nuvion own-currency payout
+            Own-currency payout
           </p>
         ) : null}
       </div>
@@ -391,7 +391,7 @@ export function PayoutPinnedSummary({
             <div className="space-y-1">
               <p className="payout-summary-value">{senderName}</p>
               <p className="payout-summary-value payout-summary-value--muted">
-                {nuvionPayload.email || 'Nuvion beneficiary'}
+                {nuvionPayload.email || 'Beneficiary'}
               </p>
             </div>
           ) : payoutRail === 'pix' ? (

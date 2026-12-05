@@ -65,7 +65,7 @@ export function KesBeneficiaryFields({
           Kenya payout method
         </h2>
         <p className="payout-panel-section-desc sm:col-span-2">
-          Debit your KES wallet via M-Pesa, Nuvion bank transfer, or convert out
+          Debit your KES wallet via M-Pesa, bank transfer, or convert out
           to USDT/USDC.
         </p>
 
@@ -96,7 +96,7 @@ export function KesBeneficiaryFields({
               }))
             }}
           >
-            Bank transfer (Nuvion)
+            Bank transfer
           </Button>
           <Button
             type="button"
@@ -124,7 +124,7 @@ export function KesBeneficiaryFields({
           />
         ) : (
           <p className="payout-alert payout-alert--inline">
-            Approve your Nuvion entity in Settings → Markets before sending KES
+            Complete and get your business entity approved in Settings → Markets before sending KES
             bank transfers.
           </p>
         )

@@ -229,7 +229,7 @@ export function DashboardPyusdPage() {
           <h1 className="dash-page-title">PYUSD checkout</h1>
           <p className="dash-page-subtitle">
             PYUSD collects → PYUSD USDC settles. EUR payouts use Europe USDC only.
-            Live-only (Tekko has no sandbox).
+            Live-only (sandbox is not supported for PYUSD checkout).
           </p>
         </div>
         <Link

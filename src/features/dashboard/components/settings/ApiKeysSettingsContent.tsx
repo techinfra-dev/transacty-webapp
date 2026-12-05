@@ -4,6 +4,7 @@ import { LoadingSpinner } from '../../../../components/ui/LoadingSpinner.tsx'
 import { usePortalRole } from '../../../../hooks/usePortalRole.ts'
 import { useKycDialogStore } from '../../../../store/kycDialogStore.ts'
 import { usePortalEnvironmentStore } from '../../../../store/portalEnvironmentStore.ts'
+import { stripInternalProviderNames } from '../../../../utils/stripProviderNames.ts'
 import {
   useApiKeysQuery,
   useCreateApiKeyMutation,
@@ -39,7 +40,11 @@ function formatScopeLabel(scope: string) {
   if (scope === '*') {
     return 'All'
   }
-  return scope.replace(':', ' · ')
+  if (scope === 'tylt:internal_transfer') {
+    return 'Internal transfer (partner)'
+  }
+  const stripped = stripInternalProviderNames(scope.replace(/:/g, ' · '))
+  return stripped || 'Scope'
 }
 
 export function ApiKeysSettingsContent() {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { usePortalEnvironmentStore } from '../../../store/portalEnvironmentStore.ts'
 import { useBalanceQuery } from './useBalanceQuery.ts'
@@ -169,6 +169,31 @@ import {
 } from '../utils/bangladeshRailPause.ts'
 import type { PayoutQueuedApproval } from '../services/payoutCreateResult.ts'
 
+function resolveNuvionPayloadForWallet(
+  state: NuvionPayoutFormPayload,
+  payoutRail: PayoutRail | null,
+  settlementCurrency: string,
+): NuvionPayoutFormPayload {
+  if (
+    payoutRail !== 'nuvion' ||
+    !isNuvionPayoutCurrency(settlementCurrency) ||
+    state.currency === settlementCurrency
+  ) {
+    return state
+  }
+  return {
+    ...initialNuvionPayoutPayload(settlementCurrency as NuvionPayoutCurrency),
+    amount: state.amount,
+    narration: state.narration,
+    accountHolderName: state.accountHolderName,
+    email: state.email,
+    beneficiaryLine1: state.beneficiaryLine1,
+    beneficiaryCity: state.beneficiaryCity,
+    beneficiaryCountryCode: state.beneficiaryCountryCode,
+    relationship: state.relationship,
+  }
+}
+
 export function usePayoutFlow() {
   const navigate = useNavigate()
   const portalEnvironment = usePortalEnvironmentStore((state) => state.environment)
@@ -198,7 +223,7 @@ export function usePayoutFlow() {
   const [queuedApproval, setQueuedApproval] =
     useState<PayoutQueuedApproval | null>(null)
   const [approveError, setApproveError] = useState<string | null>(null)
-  const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
+  const [selectedWalletIdState, setSelectedWalletId] = useState<string | null>(null)
   const [payload, setPayload] = useState<PayoutFormPayload>(initialPayoutPayload)
   const [brPayload, setBrPayload] = useState<BrPayoutFormPayload>(initialBrPayoutPayload)
   const [eurPayload, setEurPayload] = useState<EurPayoutFormPayload>(initialEurPayoutPayload)
@@ -215,9 +240,8 @@ export function usePayoutFlow() {
   const [vnPayload, setVnPayload] = useState<VnPayoutFormPayload>(
     initialVnPayoutPayload,
   )
-  const [nuvionPayload, setNuvionPayload] = useState<NuvionPayoutFormPayload>(
-    emptyNuvionPayoutPayload,
-  )
+  const [nuvionPayloadState, setNuvionPayloadState] =
+    useState<NuvionPayoutFormPayload>(emptyNuvionPayoutPayload)
   const [isLivePayoutConfirmOpen, setIsLivePayoutConfirmOpen] = useState(false)
 
   const createPayoutMutation = useCreatePayoutMutation()
@@ -241,10 +265,20 @@ export function usePayoutFlow() {
     [balanceQuery.data],
   )
 
-  const selectedWallet = useMemo(
-    () => wallets.find((wallet) => wallet.id === selectedWalletId) ?? null,
-    [wallets, selectedWalletId],
-  )
+  const selectedWallet = useMemo(() => {
+    if (wallets.length === 0) {
+      return null
+    }
+    if (selectedWalletIdState) {
+      const matched = wallets.find((wallet) => wallet.id === selectedWalletIdState)
+      if (matched) {
+        return matched
+      }
+    }
+    return wallets.find((wallet) => isPayoutSupportedWallet(wallet)) ?? wallets[0]!
+  }, [wallets, selectedWalletIdState])
+
+  const selectedWalletId = selectedWallet?.id ?? null
 
   const payoutRail: PayoutRail | null = selectedWallet
     ? getPayoutRailForWallet(selectedWallet)
@@ -263,27 +297,30 @@ export function usePayoutFlow() {
         ? INDIA_PAYOUT_SETTLEMENT_CURRENCY
         : settlementCurrency
 
-  useEffect(() => {
-    if (payoutRail !== 'nuvion' || !isNuvionPayoutCurrency(settlementCurrency)) {
-      return
-    }
-    setNuvionPayload((previous) => {
-      if (previous.currency === settlementCurrency) {
-        return previous
-      }
-      return {
-        ...initialNuvionPayoutPayload(settlementCurrency as NuvionPayoutCurrency),
-        amount: previous.amount,
-        narration: previous.narration,
-        accountHolderName: previous.accountHolderName,
-        email: previous.email,
-        beneficiaryLine1: previous.beneficiaryLine1,
-        beneficiaryCity: previous.beneficiaryCity,
-        beneficiaryCountryCode: previous.beneficiaryCountryCode,
-        relationship: previous.relationship,
-      }
-    })
-  }, [payoutRail, settlementCurrency])
+  const nuvionPayload = useMemo(
+    () =>
+      resolveNuvionPayloadForWallet(
+        nuvionPayloadState,
+        payoutRail,
+        settlementCurrency,
+      ),
+    [nuvionPayloadState, payoutRail, settlementCurrency],
+  )
+
+  const setNuvionPayload: Dispatch<SetStateAction<NuvionPayoutFormPayload>> =
+    useCallback(
+      (action) => {
+        setNuvionPayloadState((previous) => {
+          const base = resolveNuvionPayloadForWallet(
+            previous,
+            payoutRail,
+            settlementCurrency,
+          )
+          return typeof action === 'function' ? action(base) : action
+        })
+      },
+      [payoutRail, settlementCurrency],
+    )
 
   const isEuropeMarketApproved = useMemo(
     () =>
@@ -581,19 +618,6 @@ export function usePayoutFlow() {
               : payload.cardHolderInfo.firstName.trim().length > 0 ||
                 payload.cardHolderInfo.lastName.trim().length > 0
 
-  useEffect(() => {
-    if (wallets.length === 0) {
-      setSelectedWalletId(null)
-      return
-    }
-    if (selectedWalletId && wallets.some((wallet) => wallet.id === selectedWalletId)) {
-      return
-    }
-    const defaultWallet =
-      wallets.find((wallet) => isPayoutSupportedWallet(wallet)) ?? wallets[0]!
-    setSelectedWalletId(defaultWallet.id)
-  }, [wallets, selectedWalletId])
-
   function updateBeneficiaryField(
     field: keyof BeneficiaryAccountInfo,
     value: string,
@@ -707,7 +731,7 @@ export function usePayoutFlow() {
       return 'Vietnam market access must be approved before sending VND payouts.'
     }
     if (getPayoutRailForWallet(wallet) === 'nuvion' && !isNuvionApproved) {
-      return 'Register and get your Nuvion entity approved in Settings → Markets before sending these payouts.'
+      return 'Complete and get your business entity approved in Settings → Markets before sending these payouts.'
     }
     if (
       getWalletMarket(wallet) === 'europe' &&
@@ -720,7 +744,7 @@ export function usePayoutFlow() {
 
   function validateNuvionBeneficiaryStep() {
     if (!isNuvionApproved) {
-      return 'Nuvion entity must be approved before sending these payouts.'
+      return 'Business entity must be approved before sending these payouts.'
     }
     if (!nuvionPayload.destinationType) {
       return 'Select a destination type.'
@@ -751,7 +775,7 @@ export function usePayoutFlow() {
     if (!parsed.success) {
       return (
         parsed.error.issues[0]?.message ||
-        'Complete all Nuvion beneficiary fields.'
+        'Complete all beneficiary fields.'
       )
     }
     return null
@@ -1237,7 +1261,7 @@ export function usePayoutFlow() {
           payoutRail === 'kes' ? 'kes_bank' : nuvionPayload.destinationType,
       })
       if (!destination) {
-        setClientError('Complete the Nuvion destination fields.')
+        setClientError('Complete the destination fields.')
         return
       }
       const parsedPayload = createNuvionPayoutPayloadSchema.safeParse({
@@ -1259,7 +1283,7 @@ export function usePayoutFlow() {
       if (!parsedPayload.success) {
         setClientError(
           parsedPayload.error.issues[0]?.message ||
-            'Invalid Nuvion payout request.',
+            'Invalid payout request.',
         )
         return
       }

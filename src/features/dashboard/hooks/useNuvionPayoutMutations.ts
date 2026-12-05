@@ -23,7 +23,7 @@ export function useCreateNuvionPayoutMutation() {
       return runPayoutWrite(
         ({ stepUpToken, pin }) =>
           createNuvionPayout({ ...payload, pin }, { stepUpToken }),
-        { description: 'Enter your payout PIN to send this Nuvion payout.' },
+        { description: 'Enter your payout PIN to send this payout.' },
       )
     },
     onSuccess: async () => {

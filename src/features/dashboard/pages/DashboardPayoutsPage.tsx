@@ -198,7 +198,7 @@ export function DashboardPayoutsPage() {
                                     ? 'Vietnam market access must be approved before VND payouts are available.'
                                   : flow.payoutRail === 'nuvion' &&
                                       !flow.nuvionEntityQuery.isPending
-                                    ? 'Register and get your Nuvion entity approved in Settings → Markets before these payouts are available.'
+                                    ? 'Complete and get your business entity approved in Settings → Markets before these payouts are available.'
                                 : 'Payouts are available for BRL, NGN, CAD, KES, VND, USD, AED, GHS, TZS, MXN, USDT, and USDC wallets only.'}
                     </p>
                   ) : flow.clientError ? (
@@ -307,14 +307,14 @@ export function DashboardPayoutsPage() {
                     ? 'You are about to send a real CAD payout. CAD will be debited from your wallet and transfers cannot be reversed.'
                     : flow.payoutRail === 'kes'
                       ? flow.kePayload.channel === 'bank'
-                        ? 'You are about to send a real KES bank payout via Nuvion. KES will be debited from your wallet and transfers cannot be reversed.'
+                        ? 'You are about to send a real KES bank payout. KES will be debited from your wallet and transfers cannot be reversed.'
                         : flow.kePayload.channel === 'stablecoin'
                           ? 'You are about to convert KES to USDT/USDC and send it on-chain. KES will be debited immediately — there is no approval queue for this rail.'
                           : 'You are about to send a real KES M-Pesa payout. KES will be debited from your wallet and transfers cannot be reversed.'
                       : flow.payoutRail === 'vnd'
                         ? 'You are about to send a real Vietnam VND payout to a MoMo e-wallet. VND will be debited from your wallet and transfers cannot be reversed.'
                       : flow.payoutRail === 'nuvion'
-                        ? 'You are about to send a real Nuvion payout. Funds will be debited from your wallet and transfers cannot be reversed.'
+                        ? 'You are about to send a real payout. Funds will be debited from your wallet and transfers cannot be reversed.'
                     : 'You are about to submit a real payout in the live environment. This may move real funds.'
         }
         maxWidthClassName="max-w-md"

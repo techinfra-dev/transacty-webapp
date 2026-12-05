@@ -2,6 +2,7 @@ import { AxiosError } from 'axios'
 import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { getPortalAuthHeaders } from '../../../api/portalAuthHeaders.ts'
 import type { PortalEnvironment } from '../../../types/portalEnvironment.ts'
+import { stripInternalProviderNames } from '../../../utils/stripProviderNames.ts'
 import {
   createNuvionEntityPayloadSchema,
   nuvionEntitySchema,
@@ -10,13 +11,14 @@ import {
 } from './nuvionEntitySchemas.ts'
 
 export class NuvionEntityNotFoundError extends Error {
-  constructor(message = 'No Nuvion entity found for this environment.') {
+  constructor(message = 'No business entity found for this environment.') {
     super(message)
     this.name = 'NuvionEntityNotFoundError'
   }
 }
 
 function getNuvionEntityApiErrorMessage(error: unknown) {
+  const fallback = 'Unable to complete the business entity request right now.'
   if (error instanceof AxiosError && error.response?.data) {
     const responseData = error.response.data as {
       message?: unknown
@@ -25,19 +27,19 @@ function getNuvionEntityApiErrorMessage(error: unknown) {
     }
     const merchantMessage = responseData.merchantFacingError?.message
     if (typeof merchantMessage === 'string' && merchantMessage.trim()) {
-      return merchantMessage.trim()
+      return stripInternalProviderNames(merchantMessage) || fallback
     }
     if (typeof responseData.message === 'string' && responseData.message.trim()) {
-      return responseData.message.trim()
+      return stripInternalProviderNames(responseData.message) || fallback
     }
     if (typeof responseData.error === 'string' && responseData.error.trim()) {
-      return responseData.error.trim()
+      return stripInternalProviderNames(responseData.error) || fallback
     }
   }
   if (error instanceof Error && error.message.trim()) {
-    return error.message
+    return stripInternalProviderNames(error.message) || fallback
   }
-  return 'Unable to complete the Nuvion entity request right now.'
+  return fallback
 }
 
 export async function getNuvionEntity(
