@@ -51,7 +51,7 @@ export const tabContent: Record<
   markets: {
     title: 'Markets',
     description:
-      'Request and manage payment market entitlements for Bangladesh, India, Europe, Brazil, and PYUSD.',
+      'Request and manage payment market entitlements for Bangladesh, Europe, Brazil, and PYUSD.',
   },
   fees: {
     title: 'Fees',

@@ -20,6 +20,7 @@ import {
   BANGLADESH_RAIL_PAUSE_COPY,
   isBangladeshRailPausedForMarket,
 } from '../utils/bangladeshRailPause.ts'
+import { isMarketVisible } from '../utils/marketVisibility.ts'
 import {
   canRequestMarketAccess,
   getMarketAvatarCode,
@@ -516,7 +517,9 @@ export function AddWalletDialog({
   }
 
   const rows = useMemo<BrowserRow[]>(() => {
-    const mapped = sortMarkets(markets).map((market) => {
+    const mapped = sortMarkets(
+      markets.filter((market) => isMarketVisible(market.market)),
+    ).map((market) => {
       const action = getMarketWalletAction(market, catalog)
       const filterBucket = getMarketBrowserFilter(market)
       const currencies = getVisibleSettlementCurrencies(

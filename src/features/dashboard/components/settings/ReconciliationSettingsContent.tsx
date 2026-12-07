@@ -13,7 +13,7 @@ import {
 import { downloadReconciliationCsv } from '../../services/reconciliationService.ts'
 import { downloadReconciliationRowsAsCsv } from '../../utils/reconciliationCsv.ts'
 import { validateReconciliationDateRange } from '../../utils/reconciliationDateUtils.ts'
-import { isVisibleWallet } from '../../utils/balanceWalletUtils.ts'
+import { isVisibleCurrency } from '../../utils/balanceWalletUtils.ts'
 import { TransactionsFooter } from '../transactions/TransactionsFooter.tsx'
 import { SettingsCard } from './SettingsCard.tsx'
 import { settingsFieldInputClass, settingsFieldLabelClass } from './settingsFieldUtils.ts'
@@ -83,7 +83,7 @@ function SummaryCard({
 function filterVisibleVolumes(
   volumes: ReconciliationVolumeByCurrency[] | undefined,
 ) {
-  return (volumes ?? []).filter((item) => isVisibleWallet(item))
+  return (volumes ?? []).filter((item) => isVisibleCurrency(item.currency))
 }
 
 function countVisibleRowsByStatus(rows: ReconciliationRow[]) {
@@ -174,7 +174,7 @@ export function ReconciliationSettingsContent() {
   const allRows = reconciliationQuery.data?.rows ?? []
   const summary = reconciliationQuery.data?.summary
   const visibleRows = useMemo(
-    () => allRows.filter((row) => isVisibleWallet(row)),
+    () => allRows.filter((row) => isVisibleCurrency(row.currency)),
     [allRows],
   )
   const visibleStatusCounts = useMemo(

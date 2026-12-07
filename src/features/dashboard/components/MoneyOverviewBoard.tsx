@@ -1,11 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner.tsx'
 import { useMoneyOverviewQuery } from '../hooks/usePortalDepthQueries.ts'
+import { isMoneyRailOverviewVisible } from '../utils/marketVisibility.ts'
 import { RailCard } from './RailCard.tsx'
 
 export function MoneyOverviewBoard() {
   const overviewQuery = useMoneyOverviewQuery(true)
-  const rails = overviewQuery.data?.rails ?? []
+  const rails = (overviewQuery.data?.rails ?? []).filter((rail) =>
+    isMoneyRailOverviewVisible(rail),
+  )
 
   return (
     <section className="dashboard-card app-page-enter p-4 sm:p-5">
