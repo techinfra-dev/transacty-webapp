@@ -9,6 +9,7 @@ export type SettingsTabId =
   | 'permissions'
   | 'whitelisted-ip-addresses'
   | 'reconciliation-report'
+  | 'account-statement'
   | 'api-keys'
   | 'webhooks'
 
@@ -25,6 +26,7 @@ export const accountTabs: SettingsTab[] = [
   { id: 'team', label: 'Directors' },
   { id: 'whitelisted-ip-addresses', label: 'Whitelisted IP addresses' },
   { id: 'reconciliation-report', label: 'Reconciliation report' },
+  { id: 'account-statement', label: 'Account statement' },
 ]
 
 export const developerTabs: SettingsTab[] = [
@@ -85,6 +87,11 @@ export const tabContent: Record<
     title: 'Reconciliation report',
     description:
       'Review settlement activity for a date range (max 93 days) and download a CSV export for accounting.',
+  },
+  'account-statement': {
+    title: 'Account statement',
+    description:
+      'Every money movement on your wallets with fees and running balance, plus opening and closing balance per currency. Download a CSV for accounting.',
   },
   'api-keys': {
     title: 'API keys',

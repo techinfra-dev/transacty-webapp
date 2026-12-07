@@ -13,6 +13,16 @@ export const reconciliationRowSchema = z.object({
   platformOrderId: z.string().nullable().optional(),
   createdAt: z.string().optional(),
   completedAt: z.string().nullable().optional(),
+  /**
+   * Fees charged for this transaction in the period (transaction fee + network
+   * fee, less network-fee refunds). Null when it had no money movement in the
+   * period, which is also why the balances can be null on pending/failed rows.
+   */
+  fee: z.string().nullable().optional(),
+  /** Pay-in: credited − fee. Payout: amount + fee (total cost). */
+  netAmount: z.string().nullable().optional(),
+  balanceBefore: z.string().nullable().optional(),
+  balanceAfter: z.string().nullable().optional(),
 })
 
 export const reconciliationVolumeByCurrencySchema = z.object({
@@ -29,6 +39,13 @@ export const reconciliationSummarySchema = z.object({
   pendingCount: z.number().optional(),
   payinVolumeByCurrency: z.array(reconciliationVolumeByCurrencySchema).optional(),
   payoutVolumeByCurrency: z.array(reconciliationVolumeByCurrencySchema).optional(),
+  feesByCurrency: z.array(reconciliationVolumeByCurrencySchema).optional(),
+  openingBalanceByCurrency: z
+    .array(reconciliationVolumeByCurrencySchema)
+    .optional(),
+  closingBalanceByCurrency: z
+    .array(reconciliationVolumeByCurrencySchema)
+    .optional(),
 })
 
 export const reconciliationReportResponseSchema = z.object({

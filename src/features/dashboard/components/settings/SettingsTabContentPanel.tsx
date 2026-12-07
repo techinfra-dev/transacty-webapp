@@ -4,6 +4,7 @@ import { FeesSettingsContent } from './FeesSettingsContent.tsx'
 import { ProfileSettingsContent } from './ProfileSettingsContent.tsx'
 import { SecuritySettingsContent } from './SecuritySettingsContent.tsx'
 import { TeamSettingsContent } from './TeamSettingsContent.tsx'
+import { StatementSettingsContent } from './StatementSettingsContent.tsx'
 import { WebhooksSettingsContent } from './WebhooksSettingsContent.tsx'
 import { MarketsSettingsContent } from './MarketsSettingsContent.tsx'
 import { ReconciliationSettingsContent } from './ReconciliationSettingsContent.tsx'
@@ -50,6 +51,7 @@ export function SettingsTabContentPanel({
       {activeTab === 'reconciliation-report' ? (
         <ReconciliationSettingsContent />
       ) : null}
+      {activeTab === 'account-statement' ? <StatementSettingsContent /> : null}
       {activeTab === 'whitelisted-ip-addresses' ? (
         <WhitelistedIpSettingsContent />
       ) : null}
@@ -62,6 +64,7 @@ export function SettingsTabContentPanel({
       activeTab !== 'api-keys' &&
       activeTab !== 'webhooks' &&
       activeTab !== 'reconciliation-report' &&
+      activeTab !== 'account-statement' &&
       activeTab !== 'whitelisted-ip-addresses' ? (
         <article className="settings-card">
           <div className="settings-card-body">

@@ -9,6 +9,11 @@ const CSV_HEADERS = [
   'Rail',
   'Platform order',
   'Transaction ID',
+  // Appended at the end so existing importers keep working.
+  'Fee',
+  'Net amount',
+  'Balance before',
+  'Balance after',
 ] as const
 
 function escapeCsvCell(value: string) {
@@ -42,6 +47,10 @@ export function buildReconciliationCsv(rows: ReconciliationRow[]) {
         row.railLabel ?? row.rail ?? '',
         row.platformOrderId ?? '',
         row.transactionId,
+        row.fee ?? '',
+        row.netAmount ?? '',
+        row.balanceBefore ?? '',
+        row.balanceAfter ?? '',
       ]
         .map((cell) => escapeCsvCell(String(cell)))
         .join(','),

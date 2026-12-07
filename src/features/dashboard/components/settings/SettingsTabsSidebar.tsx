@@ -38,6 +38,7 @@ function tabIcon(tabId: SettingsTabId) {
     case 'whitelisted-ip-addresses':
       return <SettingsIconWhitelist />
     case 'reconciliation-report':
+    case 'account-statement':
       return <SettingsIconReconciliation />
     case 'api-keys':
       return <SettingsIconApiKeys />

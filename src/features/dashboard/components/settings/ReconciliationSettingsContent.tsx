@@ -103,6 +103,23 @@ function countVisibleRowsByStatus(rows: ReconciliationRow[]) {
   )
 }
 
+/**
+ * Cards for a per-currency amount list. Unlike the volume cards this renders
+ * nothing when the list is empty, so older API responses without the new
+ * fields do not show a row of "No data" placeholders.
+ */
+function buildAmountSummaryCards(
+  label: string,
+  amounts: ReconciliationVolumeByCurrency[] | undefined,
+) {
+  return (amounts ?? []).map((item) => ({
+    key: `${label}-${item.currency}`,
+    label: `${label}: ${item.currency.trim().toUpperCase()}`,
+    value: item.amount,
+    valueClassName: undefined as string | undefined,
+  }))
+}
+
 function buildVolumeSummaryCards(
   type: 'Pay-in' | 'Payout',
   volumes: ReconciliationVolumeByCurrency[] | undefined,
@@ -184,6 +201,28 @@ export function ReconciliationSettingsContent() {
       ),
     ],
     [summary?.payinVolumeByCurrency, summary?.payoutVolumeByCurrency],
+  )
+
+  const balanceSummaryCards = useMemo(
+    () => [
+      ...buildAmountSummaryCards(
+        'Fees',
+        filterVisibleVolumes(summary?.feesByCurrency),
+      ),
+      ...buildAmountSummaryCards(
+        'Opening balance',
+        filterVisibleVolumes(summary?.openingBalanceByCurrency),
+      ),
+      ...buildAmountSummaryCards(
+        'Closing balance',
+        filterVisibleVolumes(summary?.closingBalanceByCurrency),
+      ),
+    ],
+    [
+      summary?.feesByCurrency,
+      summary?.openingBalanceByCurrency,
+      summary?.closingBalanceByCurrency,
+    ],
   )
 
   const canDownloadCsv =
@@ -294,6 +333,14 @@ export function ReconciliationSettingsContent() {
               label="Pending"
               value={String(visibleStatusCounts.pending)}
             />
+            {balanceSummaryCards.map((card) => (
+              <SummaryCard
+                key={card.key}
+                label={card.label}
+                value={card.value}
+                valueClassName={card.valueClassName}
+              />
+            ))}
             {volumeSummaryCards.map((card) => (
               <SummaryCard
                 key={card.key}
@@ -314,6 +361,9 @@ export function ReconciliationSettingsContent() {
               <p>Rail</p>
               <p>Platform order</p>
               <p>Transaction ID</p>
+              <p className="num">Fee</p>
+              <p className="num">Net</p>
+              <p className="num">Balance after</p>
             </div>
             <div className="settings-recon-table-body">
               {paginatedRows.length === 0 ? (
@@ -371,6 +421,22 @@ export function ReconciliationSettingsContent() {
                         title={row.transactionId}
                       >
                         {truncateId(row.transactionId)}
+                      </p>
+                      <p className="num settings-recon-table-mono settings-recon-table-muted">
+                        {row.fee ?? '—'}
+                      </p>
+                      <p className="num settings-recon-table-mono">
+                        {row.netAmount ?? '—'}
+                      </p>
+                      <p
+                        className="num settings-recon-table-mono"
+                        title={
+                          row.balanceBefore
+                            ? `Balance before: ${row.balanceBefore}`
+                            : undefined
+                        }
+                      >
+                        {row.balanceAfter ?? '—'}
                       </p>
                     </div>
                   )

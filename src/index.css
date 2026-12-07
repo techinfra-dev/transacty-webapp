@@ -9881,9 +9881,56 @@ button.dashboard-wallet-tab {
     minmax(3.5rem, 0.5fr)
     minmax(5rem, 0.8fr)
     minmax(6rem, 0.9fr)
+    minmax(6rem, 0.9fr)
+    minmax(4.5rem, 0.7fr)
+    minmax(4.5rem, 0.7fr)
     minmax(6rem, 0.9fr);
   gap: 8px;
   align-items: center;
+}
+
+.settings-statement-table-head,
+.settings-statement-table-row {
+  display: grid;
+  grid-template-columns:
+    minmax(7.5rem, 1fr)
+    minmax(8rem, 1.4fr)
+    minmax(6rem, 0.9fr)
+    minmax(5rem, 0.7fr)
+    minmax(5rem, 0.7fr)
+    minmax(4.5rem, 0.6fr)
+    minmax(6rem, 0.9fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.settings-statement-table-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dash-border);
+  background: var(--dash-surface-2);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dash-fg-muted);
+}
+
+.settings-statement-table-row {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dash-border);
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--dash-fg);
+}
+
+.settings-statement-table-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-statement-table-head .num,
+.settings-statement-table-row .num {
+  text-align: right;
 }
 
 .settings-recon-table-head {
