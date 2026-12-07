@@ -1,11 +1,14 @@
 import { LoadingSpinner } from '../../../../components/ui/LoadingSpinner.tsx'
 import { useServicesQuery } from '../../hooks/useServicesQuery.ts'
 import { getMarketDisplayName } from '../../utils/marketDisplayUtils.ts'
+import { isPortalServiceVisible } from '../../utils/marketVisibility.ts'
 import { SettingsCard } from './SettingsCard.tsx'
 
 export function ServicesBoardCard() {
   const servicesQuery = useServicesQuery(true)
-  const items = servicesQuery.data?.items ?? []
+  const items = (servicesQuery.data?.items ?? []).filter((service) =>
+    isPortalServiceVisible(service),
+  )
   const markets = servicesQuery.data?.markets ?? []
   const isMarketSnapshot = markets.length > 0 && items.length === 0
 

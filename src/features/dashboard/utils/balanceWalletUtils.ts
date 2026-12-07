@@ -2,6 +2,7 @@ import type { BalanceResponse, BalanceWalletItem } from '../services/balanceSche
 import type { PortalMarketRow } from '../services/marketSchemas.ts'
 import { getCurrencyFullName } from '../../../utils/currencyNames.ts'
 import { isBangladeshRailPausedForWallet } from './bangladeshRailPause.ts'
+import { isMarketHidden, isMarketVisible } from './marketVisibility.ts'
 import {
   MARKET_ORDER,
   getMarketDisplayName,
@@ -17,11 +18,30 @@ export const HIDDEN_WALLET_CURRENCIES = new Set(['INR'])
 
 export const INDIA_PORTAL_SETTLEMENT_CURRENCY = 'USDT'
 
-export function isVisibleWallet(
-  wallet: Pick<BalanceWalletItem, 'currency'>,
-) {
-  const code = wallet.currency.trim().toUpperCase()
+export function isVisibleCurrency(currency: string | null | undefined) {
+  const code = (currency ?? '').trim().toUpperCase()
   return !HIDDEN_WALLET_CURRENCIES.has(code)
+}
+
+export function isVisibleWallet(
+  wallet: Pick<BalanceWalletItem, 'currency'> & {
+    market?: string | null
+    region?: string | null
+    displayLabel?: string | null
+    regionLabel?: string | null
+    label?: string | null
+  },
+) {
+  if (!isVisibleCurrency(wallet.currency)) {
+    return false
+  }
+  return !(
+    isMarketHidden(wallet.market) ||
+    isMarketHidden(wallet.region) ||
+    isMarketHidden(wallet.displayLabel) ||
+    isMarketHidden(wallet.regionLabel) ||
+    isMarketHidden(wallet.label)
+  )
 }
 
 export function filterVisibleWallets(items: BalanceWalletItem[]) {
@@ -217,11 +237,15 @@ export function groupWalletsByMarket(items: BalanceWalletItem[]) {
 export function getWalletMarket(
   wallet: Pick<BalanceWalletItem, 'market' | 'region'>,
 ): string | null {
-  const raw = (wallet.market ?? wallet.region ?? '').trim().toLowerCase()
-  if (!raw || raw === 'other') {
-    return null
+  const market = (wallet.market ?? '').trim().toLowerCase()
+  if (market && market !== 'other') {
+    return market
   }
-  return raw
+  const region = (wallet.region ?? '').trim().toLowerCase()
+  if (region && region !== 'other') {
+    return region
+  }
+  return null
 }
 
 export type CatalogWalletAction =
@@ -334,6 +358,9 @@ export function getAddWalletCatalogGroups(
   ])
 
   for (const marketKey of catalogOrder) {
+    if (!isMarketVisible(marketKey)) {
+      continue
+    }
     const wallets = byMarket.get(marketKey) ?? []
     const marketRow = marketById.get(marketKey)
 
@@ -477,11 +504,15 @@ export function mergeCatalogMarkets(
   markets: PortalMarketRow[],
   catalog: BalanceWalletItem[],
 ): PortalMarketRow[] {
-  const byId = new Map(markets.map((row) => [row.market, row]))
+  const byId = new Map(
+    markets
+      .filter((row) => isMarketVisible(row.market))
+      .map((row) => [row.market, row]),
+  )
 
   for (const wallet of catalog) {
     const key = getWalletMarket(wallet)
-    if (!key || byId.has(key)) {
+    if (!key || !isMarketVisible(key) || byId.has(key)) {
       continue
     }
     byId.set(key, {

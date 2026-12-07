@@ -174,17 +174,11 @@ export function ApiKeysSettingsContent() {
         <div className="settings-card-body">
           <h3 className="settings-card-title">Integrate customer pay-ins</h3>
           <p className="settings-card-desc mt-1">
-            Build India UPI, India CPG, and Europe bank pay-ins on your backend with
-            the Transacty API (<code>/v1/*</code>). Never expose your API secret in
+            Build Europe bank and Brazil PIX pay-ins on your backend with the
+            Transacty API (<code>/v1/*</code>). Never expose your API secret in
             this dashboard or in a mobile/web client.
           </p>
           <ul className="settings-card-desc mt-2 list-disc space-y-1 pl-5">
-            <li>
-              India UPI: <code>POST /v1/h2h/payin-instances</code>
-            </li>
-            <li>
-              India CPG crypto: <code>POST /v1/cpg/payin-requests</code>
-            </li>
             <li>
               Europe bank pay-in: <code>POST /v1/eur/payin-instances</code>
             </li>
@@ -334,9 +328,9 @@ export function ApiKeysSettingsContent() {
           <div>
             <p className={settingsFieldLabelClass}>Scopes</p>
             <p className="settings-hint mt-1">
-              One key gates Bangladesh and cross-border rails (India, Europe,
-              and other markets). Optional scopes — leave all unchecked to use
-              the server default.
+              One key gates Bangladesh and cross-border rails (Europe, Brazil,
+              and other markets). Optional scopes — leave all unchecked to use the
+              server default.
             </p>
             <div className="settings-scope-toggle-list" role="group" aria-label="API key scopes">
               {API_KEY_SCOPE_OPTIONS.map((option) => {

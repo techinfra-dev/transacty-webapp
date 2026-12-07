@@ -100,9 +100,7 @@ export function DashboardWalletPage() {
   const activeWallet =
     wallets?.find((wallet) => wallet.id === walletId) ?? null
   const walletRail = resolveWalletTransactionRail(activeWallet)
-  const isIndiaUsdtWallet =
-    walletRail === 'india' ||
-    activeWallet?.currency.trim().toUpperCase() === 'USDT'
+  const isIndiaUsdtWallet = walletRail === 'india'
   const isPyusdWallet = activeWallet
     ? isPyusdSettlementWallet(activeWallet)
     : false
