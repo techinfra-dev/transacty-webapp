@@ -90,7 +90,7 @@ export function LoginPage() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Unable to login right now. Please try again.',
+          : 'Unable to sign in right now. Please try again.',
       )
     }
   }
@@ -138,7 +138,7 @@ export function LoginPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+              className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
             >
               Email
             </label>
@@ -155,13 +155,13 @@ export function LoginPage() {
             <div className="flex items-center justify-between">
               <label
                 htmlFor="password"
-                className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+                className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
               >
                 Password
               </label>
               <Link
                 to="/forgot-password"
-                className="[font-family:var(--font-body)] text-xs font-medium text-[#c58b6b] transition hover:text-[#a97659]"
+                className="[font-family:var(--font-body)] text-xs font-medium text-(--auth-link) transition hover:text-(--auth-link-hover)"
               >
                 Forgot password?
               </Link>
@@ -173,13 +173,13 @@ export function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder="Enter your password"
-                className="pr-12"
+                className="pr-14"
               />
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 h-auto cursor-pointer rounded-none bg-transparent px-3 text-xs text-[#566167] hover:bg-transparent hover:text-[#2d3237]"
+                className="absolute inset-y-0 right-0 h-auto cursor-pointer rounded-none bg-transparent px-3 text-xs font-medium text-(--auth-surface-muted) hover:bg-transparent hover:text-(--auth-surface-text)"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? 'Hide' : 'Show'}
@@ -191,18 +191,18 @@ export function LoginPage() {
             {loginMutation.isPending ? (
               <span className="inline-flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--color-background)/40 border-t-(--color-background)" />
-                Logging in...
+                Signing in...
               </span>
             ) : (
-              'Login'
+              'Sign in'
             )}
           </Button>
 
-          <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+          <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
             Don&apos;t have an account?{' '}
             <Link
               to="/signup"
-              className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+              className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
             >
               Create one
             </Link>

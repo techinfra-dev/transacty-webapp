@@ -12,10 +12,11 @@ const CSV_HEADERS = [
 ] as const
 
 function escapeCsvCell(value: string) {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`
+  const safeValue = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  if (/[",\r\n]/.test(safeValue)) {
+    return `"${safeValue.replaceAll('"', '""')}"`
   }
-  return value
+  return safeValue
 }
 
 function formatCsvDate(value: string | null | undefined) {

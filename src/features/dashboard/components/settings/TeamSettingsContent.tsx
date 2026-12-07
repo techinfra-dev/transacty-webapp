@@ -205,8 +205,8 @@ export function TeamSettingsContent() {
             setIsAddDialogOpen(false)
           }
         }}
-        title="Add team member"
-        description="Create a new member using the KYC persons endpoint."
+        title="Add director or team member"
+        description="Add a new director or team member."
         maxWidthClassName="max-w-2xl"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -246,7 +246,7 @@ export function TeamSettingsContent() {
                   role: nextValue,
                 }))
               }
-              ariaLabel="Member role"
+              ariaLabel="Director or member role"
               className="w-full"
             />
           </label>
@@ -338,7 +338,7 @@ export function TeamSettingsContent() {
                   idType: nextValue,
                 }))
               }
-              ariaLabel="Member id type"
+              ariaLabel="ID document type"
               className="w-full"
             />
           </label>

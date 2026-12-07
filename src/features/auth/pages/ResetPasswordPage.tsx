@@ -15,6 +15,7 @@ export function ResetPasswordPage() {
   )
 
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
@@ -66,7 +67,7 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <div className="auth-form-enter space-y-5">
-        <p className="[font-family:var(--font-body)] text-sm text-(--color-secondary)">
+        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           This reset link is missing a valid token. Request a new link from the
           forgot password page.
         </p>
@@ -77,10 +78,10 @@ export function ResetPasswordPage() {
         >
           Forgot password
         </Button>
-        <p className="text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>
@@ -95,7 +96,7 @@ export function ResetPasswordPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="password"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
             New password
           </label>
@@ -105,17 +106,17 @@ export function ResetPasswordPage() {
               name="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
-              minLength={8}
+              minLength={10}
               maxLength={128}
               placeholder="Create a strong password"
-              className="pr-12"
+              className="pr-14"
               aria-describedby="reset-password-requirements"
             />
             <Button
               type="button"
               variant="ghost"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute inset-y-0 right-0 h-auto cursor-pointer rounded-none bg-transparent px-3 text-xs text-[#566167] hover:bg-transparent hover:text-[#2d3237]"
+              className="absolute inset-y-0 right-0 h-auto cursor-pointer rounded-none bg-transparent px-3 text-xs font-medium text-(--auth-surface-muted) hover:bg-transparent hover:text-(--auth-surface-text)"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? 'Hide' : 'Show'}
@@ -123,7 +124,7 @@ export function ResetPasswordPage() {
           </div>
           <p
             id="reset-password-requirements"
-            className="[font-family:var(--font-body)] text-xs leading-5 text-[#566167]"
+            className="[font-family:var(--font-body)] text-xs leading-5 text-(--auth-surface-muted)"
           >
             At least 10 characters, including a letter and a number. Avoid common
             passwords.
@@ -133,19 +134,35 @@ export function ResetPasswordPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="confirmPassword"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
             Confirm new password
           </label>
-          <Input
-            id="confirmPassword"
-            name="confirmPassword"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={128}
-            placeholder="Repeat your password"
-          />
+          <div className="relative">
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              minLength={10}
+              maxLength={128}
+              placeholder="Repeat your password"
+              className="pr-14"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              className="absolute inset-y-0 right-0 h-auto cursor-pointer rounded-none bg-transparent px-3 text-xs font-medium text-(--auth-surface-muted) hover:bg-transparent hover:text-(--auth-surface-text)"
+              aria-label={
+                showConfirmPassword
+                  ? 'Hide confirm new password'
+                  : 'Show confirm new password'
+              }
+            >
+              {showConfirmPassword ? 'Hide' : 'Show'}
+            </Button>
+          </div>
         </div>
 
         <Button type="submit" className="w-full" disabled={resetMutation.isPending}>
@@ -159,10 +176,10 @@ export function ResetPasswordPage() {
           )}
         </Button>
 
-        <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>

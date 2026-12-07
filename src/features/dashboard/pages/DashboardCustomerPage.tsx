@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../../components/ui/Button.tsx'
 import { Dialog } from '../../../components/ui/Dialog.tsx'
 import { DropdownSelect } from '../../../components/ui/DropdownSelect.tsx'
@@ -90,15 +90,31 @@ export function DashboardCustomerPage() {
   const detailQuery = useCustomerDetailQuery(customerId, true)
   const updateCustomerStatusMutation = useUpdateCustomerStatusMutation()
 
-  const [nextStatus, setNextStatus] = useState('active')
+  const [statusDraft, setStatusDraft] = useState<{
+    customerId: string
+    status: string
+  } | null>(null)
+  const nextStatus =
+    (statusDraft?.customerId === customerId ? statusDraft.status : null) ??
+    detailQuery.data?.status ??
+    'active'
+  function setNextStatus(status: string) {
+    setStatusDraft({ customerId, status })
+  }
   const [statusReason, setStatusReason] = useState('')
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(null)
   const [statusSavedFlash, setStatusSavedFlash] = useState(false)
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false)
   const [copiedId, setCopiedId] = useState(false)
 
-  const [activityCurrentPage, setActivityCurrentPage] = useState(1)
   const [activityPageSize, setActivityPageSize] = useState(10)
+  const activityScope = `${customerId}:${activeTab}:${activityPageSize}`
+  const [activityPageState, setActivityPageState] = useState({
+    scope: activityScope,
+    page: 1,
+  })
+  const activityCurrentPage =
+    activityPageState.scope === activityScope ? activityPageState.page : 1
   const activityOffset = (activityCurrentPage - 1) * activityPageSize
   const tabsContainerRef = useRef<HTMLDivElement>(null)
   const tabRefs = useRef<Partial<Record<CustomerDetailTabId, HTMLButtonElement>>>(
@@ -178,7 +194,22 @@ export function DashboardCustomerPage() {
       const amount = Number(tx.amount)
       const safe = Number.isFinite(amount) ? Math.abs(amount) : 0
       const type = (tx.type ?? '').trim().toLowerCase()
-      if (type === 'payout') {
+      const txRecord = tx as Record<string, unknown>
+      const metadata =
+        txRecord.metadata && typeof txRecord.metadata === 'object'
+          ? (txRecord.metadata as Record<string, unknown>)
+          : null
+      const rawDirection =
+        typeof txRecord.direction === 'string'
+          ? txRecord.direction
+          : typeof metadata?.direction === 'string'
+            ? metadata.direction
+            : ''
+      const isExplicitDebit =
+        rawDirection.trim().toLowerCase() === 'debit' ||
+        (Number.isFinite(amount) && amount < 0)
+
+      if (type === 'payout' || (type === 'transfer' && isExplicitDebit)) {
         debited += safe
         debitCount += 1
       } else if (
@@ -223,16 +254,6 @@ export function DashboardCustomerPage() {
       activityCount: total,
     }
   }, [detailQuery.data?.txSummary, overviewItems])
-
-  useEffect(() => {
-    setActivityCurrentPage(1)
-  }, [activityPageSize, customerId, activeTab])
-
-  useEffect(() => {
-    if (detailQuery.data?.status) {
-      setNextStatus(detailQuery.data.status)
-    }
-  }, [detailQuery.data?.status])
 
   useLayoutEffect(() => {
     const container = tabsContainerRef.current
@@ -297,6 +318,7 @@ export function DashboardCustomerPage() {
           reason: statusReason.trim() || undefined,
         },
       })
+      setStatusDraft(null)
       setStatusReason('')
       setStatusSavedFlash(true)
       window.setTimeout(() => {
@@ -543,7 +565,13 @@ export function DashboardCustomerPage() {
                     variant="ghost"
                     className={outlineBtn}
                     disabled={activityCurrentPage <= 1}
-                    onClick={() => setActivityCurrentPage((p) => p - 1)}
+                    onClick={() =>
+                      setActivityPageState((prev) => ({
+                        scope: activityScope,
+                        page:
+                          (prev.scope === activityScope ? prev.page : 1) - 1,
+                      }))
+                    }
                   >
                     Previous
                   </Button>
@@ -551,7 +579,13 @@ export function DashboardCustomerPage() {
                     variant="ghost"
                     className={outlineBtn}
                     disabled={activityCurrentPage >= activityTotalPages}
-                    onClick={() => setActivityCurrentPage((p) => p + 1)}
+                    onClick={() =>
+                      setActivityPageState((prev) => ({
+                        scope: activityScope,
+                        page:
+                          (prev.scope === activityScope ? prev.page : 1) + 1,
+                      }))
+                    }
                   >
                     Next
                   </Button>

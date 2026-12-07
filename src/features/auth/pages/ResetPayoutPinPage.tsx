@@ -103,10 +103,10 @@ export function ResetPayoutPinPage() {
         >
           Sign in to continue
         </Button>
-        <p className="text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/forgot-payout-pin"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Request a new link
           </Link>

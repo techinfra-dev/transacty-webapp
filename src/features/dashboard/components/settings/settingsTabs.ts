@@ -69,7 +69,7 @@ export const tabContent: Record<
   team: {
     title: 'Directors',
     description:
-      'Invite teammates, assign workspace access, and control who can operate transactions or settings.',
+      'Add and manage company directors, beneficial owners, and authorized signatories for verification.',
   },
   permissions: {
     title: 'Permissions',
@@ -89,7 +89,7 @@ export const tabContent: Record<
   'api-keys': {
     title: 'API keys',
     description:
-      'Generate, rotate, and revoke API keys used by your backend integration with Transcaty endpoints.',
+      'Generate, rotate, and revoke API keys used by your backend integration with Transacty endpoints.',
   },
   webhooks: {
     title: 'Webhooks',

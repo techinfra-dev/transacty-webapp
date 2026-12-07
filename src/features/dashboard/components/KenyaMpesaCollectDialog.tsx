@@ -199,10 +199,7 @@ export function KenyaMpesaCollectDialog({
           ) : (
             <Button
               className="px-4"
-              onClick={() => {
-                setCreated(null)
-                createMutation.reset()
-              }}
+              onClick={resetForm}
             >
               Create another
             </Button>

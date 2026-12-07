@@ -47,10 +47,10 @@ export function VerifyEmailPage() {
         >
           Resend verification email
         </Button>
-        <p className="text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>
@@ -77,10 +77,10 @@ export function VerifyEmailPage() {
         >
           Resend verification email
         </Button>
-        <p className="text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>
