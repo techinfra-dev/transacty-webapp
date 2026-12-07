@@ -26,6 +26,8 @@ import {
   NUVION_MAXIMUM_PAYOUT_AMOUNT,
   NUVION_MINIMUM_PAYOUT_AMOUNT,
 } from '../../utils/nuvionMarket.ts'
+import { isMarketVisible } from '../../utils/marketVisibility.ts'
+import { getWalletMarket, isVisibleCurrency } from '../../utils/balanceWalletUtils.ts'
 
 export const payoutStepItems = [
   { id: 1, label: 'Wallet' },
@@ -94,7 +96,14 @@ export function getPayoutRailForWallet(
   wallet: Pick<BalanceWalletItem, 'currency' | 'market' | 'region'>,
 ): PayoutRail | null {
   const code = wallet.currency.trim().toUpperCase()
-  const market = (wallet.market ?? wallet.region ?? '').trim().toLowerCase()
+  if (
+    !isVisibleCurrency(code) ||
+    !isMarketVisible(wallet.market) ||
+    !isMarketVisible(wallet.region)
+  ) {
+    return null
+  }
+  const market = getWalletMarket(wallet) ?? ''
   if (code === PAYOUT_SUPPORTED_CURRENCY) {
     return 'bdt'
   }
@@ -146,8 +155,7 @@ export function isPayoutSupportedCurrency(currency: string) {
     code === KENYA_PAYOUT_CURRENCY ||
     code === VIETNAM_PAYOUT_CURRENCY ||
     isNuvionPayoutCurrency(code) ||
-    code === EUR_PAYOUT_SETTLEMENT_CURRENCY ||
-    code === INDIA_PAYOUT_SETTLEMENT_CURRENCY
+    code === EUR_PAYOUT_SETTLEMENT_CURRENCY
   )
 }
 

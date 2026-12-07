@@ -7,6 +7,7 @@ import {
   getMarketDisplayName,
   uniqueInPreferredOrder,
 } from '../../utils/marketDisplayUtils.ts'
+import { isFeeScheduleVisible } from '../../utils/marketVisibility.ts'
 import type { FeeScheduleItem } from '../../services/feesSchemas.ts'
 import { SettingsCard } from './SettingsCard.tsx'
 
@@ -138,7 +139,8 @@ function formatLegacyRate(percentBps?: number, flat?: string) {
 
 export function FeesSettingsContent() {
   const feesQuery = useMerchantFeesQuery(true)
-  const schedules = feesQuery.data?.items ?? feesQuery.data?.schedules ?? []
+  const rawSchedules = feesQuery.data?.items ?? feesQuery.data?.schedules ?? []
+  const schedules = rawSchedules.filter((item) => isFeeScheduleVisible(item))
   const legacy = feesQuery.data?.legacy
   const note = feesQuery.data?.note
 

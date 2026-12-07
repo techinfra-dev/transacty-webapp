@@ -45,7 +45,7 @@ function activationFooterNote(
 ) {
   const code = currency.trim().toUpperCase()
   const marketKey = (market ?? '').trim().toLowerCase()
-  const isIndia = marketKey === 'india' || code === 'USDT'
+  const isIndia = marketKey === 'india'
 
   if (activationStatus === 'not_enabled') {
     return 'Market not enabled'

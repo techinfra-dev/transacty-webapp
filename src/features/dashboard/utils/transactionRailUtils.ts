@@ -13,6 +13,7 @@ import {
   getWalletMarket,
   isVisibleWallet,
 } from './balanceWalletUtils.ts'
+import { isMarketVisible } from './marketVisibility.ts'
 
 /** Static labels for known rails — not the live filter list. */
 export const transactionRailFilterOptions: {
@@ -48,7 +49,10 @@ export function getEnabledTransactionRails(params: {
   wallets?: BalanceWalletItem[] | null
 }): string[] {
   const fromMarkets = (params.markets ?? [])
-    .filter((row) => row.entitlementStatus === 'approved')
+    .filter(
+      (row) =>
+        row.entitlementStatus === 'approved' && isMarketVisible(row.market),
+    )
     .map((row) => row.market)
 
   const fromWallets = (params.wallets ?? [])
@@ -57,6 +61,7 @@ export function getEnabledTransactionRails(params: {
         isVisibleWallet(wallet) && canUseWalletForTransactions(wallet),
     )
     .map((wallet) => getWalletMarket(wallet) ?? '')
+    .filter((market) => isMarketVisible(market))
 
   return uniqueInPreferredOrder([...fromMarkets, ...fromWallets])
 }

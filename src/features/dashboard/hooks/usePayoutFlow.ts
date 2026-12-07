@@ -686,7 +686,7 @@ export function usePayoutFlow() {
       return BANGLADESH_RAIL_PAUSE_COPY
     }
     if (!isPayoutSupportedWallet(wallet)) {
-      return 'Payouts are available for BRL, NGN, CAD, KES, VND, USD, AED, GHS, TZS, MXN, USDT, and USDC wallets only.'
+      return 'Payouts are available for BRL, NGN, CAD, KES, VND, USD, AED, GHS, TZS, MXN, and USDC wallets only.'
     }
     if (wallet.status.toLowerCase() !== 'active') {
       return 'Selected wallet must be active to send a payout.'
