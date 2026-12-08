@@ -1,5 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner.tsx'
+import { useMerchantTimezoneQuery } from '../features/dashboard/hooks/useMerchantTimezone.ts'
+import { useMerchantTimezoneStore } from '../store/merchantTimezoneStore.ts'
+import { isValidTimeZone } from '../utils/merchantDateFormat.ts'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Button } from '../components/ui/Button.tsx'
 import { Dialog } from '../components/ui/Dialog.tsx'
@@ -114,6 +118,28 @@ export function DashboardLayout() {
 
   const navigate = useNavigate()
   const profileQuery = useProfileQuery(Boolean(authUser))
+
+  // Dates across the dashboard are shown in the merchant's time zone. Pages
+  // render once it is known (or failed to load → browser zone), and remount
+  // when an admin changes it so every formatter picks up the new zone.
+  const timezoneQuery = useMerchantTimezoneQuery(Boolean(authUser))
+  const merchantTimeZone = useMerchantTimezoneStore((state) => state.timeZone)
+  const setMerchantTimeZone = useMerchantTimezoneStore((state) => state.setTimeZone)
+  const rawLoadedTimeZone = timezoneQuery.data?.timezone ?? null
+  const loadedTimeZone =
+    rawLoadedTimeZone && isValidTimeZone(rawLoadedTimeZone)
+      ? rawLoadedTimeZone
+      : null
+  useLayoutEffect(() => {
+    setMerchantTimeZone(loadedTimeZone)
+  }, [loadedTimeZone, setMerchantTimeZone])
+  useEffect(() => () => setMerchantTimeZone(null), [setMerchantTimeZone])
+  // Wait until the store holds the loaded zone, so pages mount once with it.
+  const isTimeZoneReady =
+    !authUser ||
+    timezoneQuery.isError ||
+    (timezoneQuery.isSuccess && merchantTimeZone === loadedTimeZone)
+
   const hasSubmittedBusinessProfile =
     profileQuery.data?.businessProfile?.status === 'submitted'
   const isKycPending = profileQuery.data?.kycStatus === 'pending'
@@ -485,7 +511,15 @@ export function DashboardLayout() {
               </div>
             </section>
           ) : null}
-          <Outlet />
+          {isTimeZoneReady ? (
+            <Fragment key={merchantTimeZone ?? 'browser'}>
+              <Outlet />
+            </Fragment>
+          ) : (
+            <div className="flex min-h-40 items-center justify-center">
+              <LoadingSpinner label="Loading…" />
+            </div>
+          )}
           </div>
         </main>
       </div>

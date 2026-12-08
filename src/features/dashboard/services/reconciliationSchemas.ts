@@ -13,6 +13,9 @@ export const reconciliationRowSchema = z.object({
   platformOrderId: z.string().nullable().optional(),
   createdAt: z.string().optional(),
   completedAt: z.string().nullable().optional(),
+  /** `createdAt` / `completedAt` in the merchant's zone. */
+  createdAtLocal: z.string().nullable().optional(),
+  completedAtLocal: z.string().nullable().optional(),
   /**
    * Fees charged for this transaction in the period (transaction fee + network
    * fee, less network-fee refunds). Null when it had no money movement in the
@@ -51,8 +54,12 @@ export const reconciliationSummarySchema = z.object({
 export const reconciliationReportResponseSchema = z.object({
   merchantId: z.string().optional(),
   environment: portalEnvironmentSchema.optional(),
+  /** IANA zone the range and `*Local` fields are in. */
+  timezone: z.string().optional(),
   from: z.string().optional(),
   to: z.string().optional(),
+  fromLocal: z.string().optional(),
+  toLocal: z.string().optional(),
   summary: reconciliationSummarySchema.optional(),
   rows: z.array(reconciliationRowSchema),
   total: z.number().optional(),

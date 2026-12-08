@@ -15,6 +15,7 @@ import {
   getPyusdPaymentIntentId,
   type PyusdPaymentIntent,
 } from '../services/pyusdPaymentIntentSchemas.ts'
+import { merchantTimeZoneOption } from '../../../utils/merchantDateFormat.ts'
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
@@ -65,6 +66,7 @@ function DepositPanel({ intent }: { intent: PyusdPaymentIntent }) {
       return intent.expiresAt
     }
     return date.toLocaleString('en-US', {
+      ...merchantTimeZoneOption(),
       month: 'short',
       day: 'numeric',
       year: 'numeric',

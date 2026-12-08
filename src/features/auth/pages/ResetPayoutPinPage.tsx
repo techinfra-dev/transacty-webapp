@@ -12,7 +12,7 @@ import {
 
 export function ResetPayoutPinPage() {
   const navigate = useNavigate()
-  const search = useRouterState({ select: (state) => state.location.search })
+  const search = useRouterState({ select: (state) => state.location.searchStr })
   const token = useMemo(
     () => new URLSearchParams(search).get('token') ?? '',
     [search],
@@ -103,7 +103,7 @@ export function ResetPayoutPinPage() {
         >
           Sign in to continue
         </Button>
-        <p className="text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/forgot-payout-pin"
             className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"

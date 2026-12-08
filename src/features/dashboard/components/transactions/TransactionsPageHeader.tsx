@@ -43,6 +43,8 @@ function FilterIcon() {
 type TransactionsPageHeaderProps = {
   query: string
   onQueryChange: (value: string) => void
+  /** Search is only sent from 3 characters. */
+  isSearchTooShort?: boolean
   customerIdFilter: string
   customerIdFilterError: string | null
   onCustomerIdFilterChange: (value: string) => void
@@ -67,6 +69,7 @@ type TransactionsPageHeaderProps = {
 export function TransactionsPageHeader({
   query,
   onQueryChange,
+  isSearchTooShort = false,
   customerIdFilter,
   customerIdFilterError,
   onCustomerIdFilterChange,
@@ -118,15 +121,28 @@ export function TransactionsPageHeader({
       </header>
 
       <div className="tx-history-filter-bar">
-        <label className="tx-history-field">
-          <SearchIcon />
-          <input
-            type="search"
-            placeholder="Search by transaction ID or platform order ID"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-          />
-        </label>
+        <div className="relative min-w-0">
+          <label className="tx-history-field w-full">
+            <SearchIcon />
+            <input
+              type="search"
+              placeholder="Search ID, order reference, or customer phone, name, email"
+              aria-label="Search transactions"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              aria-describedby={isSearchTooShort ? 'tx-search-hint' : undefined}
+            />
+          </label>
+          {isSearchTooShort ? (
+            <p
+              id="tx-search-hint"
+              role="status"
+              className="absolute top-full left-1 z-10 mt-1 [font-family:var(--font-body)] text-xs text-[var(--dash-fg-subtle)]"
+            >
+              Type at least 3 characters to search.
+            </p>
+          ) : null}
+        </div>
         <div className="relative min-w-0">
           <label
             className={`tx-history-field w-full ${
@@ -153,7 +169,7 @@ export function TransactionsPageHeader({
           {customerIdFilterError ? (
             <p
               id="customer-wallet-filter-error"
-              className="absolute top-full left-1 z-10 mt-1 rounded bg-red-50 px-1.5 py-0.5 [font-family:var(--font-body)] text-[11px] text-red-700 shadow-sm"
+              className="absolute top-full left-1 z-10 mt-1 rounded bg-red-50 px-1.5 py-0.5 [font-family:var(--font-body)] text-xs text-red-700 shadow-sm"
             >
               {customerIdFilterError}
             </p>

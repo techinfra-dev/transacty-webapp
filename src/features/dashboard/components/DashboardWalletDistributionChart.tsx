@@ -106,7 +106,7 @@ export function DashboardWalletDistributionChart() {
                   x={CX}
                   y={CY - 6}
                   textAnchor="middle"
-                  className="dashboard-donut-center-label [font-family:var(--font-body)] text-[11px]"
+                  className="dashboard-donut-center-label [font-family:var(--font-body)] text-xs"
                 >
                   {pocketCount === 1 ? 'Wallet' : 'Wallets'}
                 </text>
@@ -128,7 +128,7 @@ export function DashboardWalletDistributionChart() {
                   className="flex items-center gap-2 [font-family:var(--font-body)] text-[13px]"
                 >
                   <span
-                    className="inline-flex min-w-[2.25rem] shrink-0 items-center justify-center rounded px-1 py-0.5 text-[11px] font-semibold text-white"
+                    className="inline-flex min-w-[2.25rem] shrink-0 items-center justify-center rounded px-1 py-0.5 text-xs font-semibold text-white"
                     style={{ backgroundColor: slice.color }}
                   >
                     {formatDistributionPercent(slice.percent)}

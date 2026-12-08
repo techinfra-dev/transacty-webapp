@@ -1,4 +1,10 @@
 import type { TransactionItem } from '../services/transactionsSchemas.ts'
+import {
+  addDaysToDateKey,
+  formatDateKey,
+  getMerchantToday,
+  toMerchantDateKey,
+} from '../../../utils/merchantDateFormat.ts'
 
 export type ChartPeriod = 7 | 30
 
@@ -9,22 +15,12 @@ export type ChartDayBucket = {
   failed: number
 }
 
-/** Local calendar date key (YYYY-MM-DD) — avoids UTC shift from `toISOString()`. */
+/**
+ * Calendar day key (YYYY-MM-DD) in the merchant's time zone, so a transaction
+ * lands on the same day for everyone on the team.
+ */
 export function toLocalDateKey(date: Date) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-function startOfLocalDay(date: Date) {
-  const next = new Date(date)
-  next.setHours(0, 0, 0, 0)
-  return next
-}
-
-function formatDayLabel(date: Date) {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return toMerchantDateKey(date)
 }
 
 /** Daily successful vs failed transaction counts for the selected period. */
@@ -32,15 +28,14 @@ export function buildTransactionActivityBuckets(
   items: TransactionItem[],
   period: ChartPeriod,
 ): ChartDayBucket[] {
-  const today = startOfLocalDay(new Date())
+  const today = getMerchantToday()
   const days: ChartDayBucket[] = []
 
   for (let offset = period - 1; offset >= 0; offset -= 1) {
-    const day = new Date(today)
-    day.setDate(today.getDate() - offset)
+    const key = addDaysToDateKey(today, -offset)
     days.push({
-      key: toLocalDateKey(day),
-      label: formatDayLabel(day),
+      key,
+      label: formatDateKey(key),
       success: 0,
       failed: 0,
     })

@@ -12,6 +12,7 @@ import {
 import { normalizeKenyaMsisdn } from '../../utils/kenyaMarket.ts'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
 import { formatPayoutMoney } from './payoutFormatters.ts'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 interface KesBeneficiaryFieldsProps {
   kePayload: KePayoutFormPayload
@@ -217,7 +218,7 @@ export function KesBeneficiaryFields({
               </p>
               {stablecoinQuote.expiresAt ? (
                 <p className="mt-2 text-(--color-secondary)">
-                  Quote expires {new Date(stablecoinQuote.expiresAt).toLocaleString()}
+                  Quote expires {new Date(stablecoinQuote.expiresAt).toLocaleString(undefined, merchantTimeZoneOption())}
                   . Request a fresh quote if confirmation takes too long.
                 </p>
               ) : (

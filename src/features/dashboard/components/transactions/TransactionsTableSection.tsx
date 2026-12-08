@@ -24,6 +24,8 @@ type TransactionsTableSectionProps = {
   onPreviousPage: () => void
   onNextPage: () => void
   isLiveEnvironment: boolean
+  hasActiveFilters?: boolean
+  onClearFilters?: () => void
 }
 
 function emptyMessageForStatusTab(tab: TransactionStatusTabId) {
@@ -51,10 +53,13 @@ export function TransactionsTableSection({
   onPreviousPage,
   onNextPage,
   isLiveEnvironment,
+  hasActiveFilters = false,
+  onClearFilters,
 }: TransactionsTableSectionProps) {
   const serverTotal = transactionsQuery.data?.total ?? 0
   const emptyLive =
     isLiveEnvironment &&
+    !hasActiveFilters &&
     serverTotal === 0 &&
     !transactionsQuery.isPending &&
     !transactionsQuery.isError
@@ -79,6 +84,17 @@ export function TransactionsTableSection({
           transactionsQuery={transactionsQuery}
           rows={filteredTransactions}
           emptyMessage={emptyMessage}
+          emptyAction={
+            hasActiveFilters && onClearFilters ? (
+              <button
+                type="button"
+                className="tx-history-icon-btn"
+                onClick={onClearFilters}
+              >
+                Clear filters
+              </button>
+            ) : null
+          }
         />
       </div>
 

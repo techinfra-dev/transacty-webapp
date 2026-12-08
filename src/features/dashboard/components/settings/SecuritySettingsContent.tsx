@@ -620,7 +620,7 @@ export function SecuritySettingsContent() {
 
       <SettingsCard
         title="Revoke all sessions"
-        description="Sign out every device using your account. You will need to log in again on this browser."
+        description="Sign out every device using your account. You will need to sign in again on this browser."
         footer={
           <button
             type="button"

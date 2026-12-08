@@ -114,7 +114,7 @@ export function DashboardCashflowChart() {
                       x={PAD_X - 6}
                       y={y + 3}
                       textAnchor="end"
-                      className="fill-[rgba(15,7,0,0.4)] [font-family:ui-monospace,monospace] text-[11px]"
+                      className="fill-[rgba(15,7,0,0.4)] [font-family:ui-monospace,monospace] text-xs"
                     >
                       {formatChartCount(Math.round(maxValue * tick))}
                     </text>
@@ -160,7 +160,7 @@ export function DashboardCashflowChart() {
                         x={PAD_X + index * groupWidth + groupWidth / 2}
                         y={CHART_HEIGHT - 4}
                         textAnchor="middle"
-                        className="fill-[rgba(15,7,0,0.4)] [font-family:ui-monospace,monospace] text-[11px]"
+                        className="fill-[rgba(15,7,0,0.4)] [font-family:ui-monospace,monospace] text-xs"
                       >
                         {bucket.label}
                       </text>

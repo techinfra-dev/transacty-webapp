@@ -206,7 +206,7 @@ export function TeamSettingsContent() {
           }
         }}
         title="Add team member"
-        description="Create a new member using the KYC persons endpoint."
+        description="Add a new director or team member."
         maxWidthClassName="max-w-2xl"
         footer={
           <div className="flex items-center justify-end gap-2">

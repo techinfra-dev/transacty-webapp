@@ -61,6 +61,11 @@ export async function listTransactions(params: {
   customerId?: string
   rail?: TransactionRailApi
   currency?: string
+  /** Server-side search (transaction ID, references, customer details). */
+  q?: string
+  /** YYYY-MM-DD, whole days in the merchant's time zone, both included. */
+  fromDate?: string
+  toDate?: string
   limit: number
   offset: number
   signal?: AbortSignal
@@ -73,6 +78,9 @@ export async function listTransactions(params: {
       customerId,
       rail,
       currency,
+      q,
+      fromDate,
+      toDate,
       limit,
       offset,
       signal,
@@ -89,6 +97,9 @@ export async function listTransactions(params: {
         ...(customerId ? { customerId } : {}),
         ...(rail ? { rail } : {}),
         ...(currency ? { currency } : {}),
+        ...(q ? { q } : {}),
+        ...(fromDate ? { fromDate } : {}),
+        ...(toDate ? { toDate } : {}),
       },
     })
     return transactionsListResponseSchema.parse(response.data)

@@ -73,7 +73,7 @@ export function ResendVerificationPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="email"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
             Email
           </label>
@@ -98,7 +98,7 @@ export function ResendVerificationPage() {
           )}
         </Button>
 
-        <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           Already verified?{' '}
           <Link
             to="/login"

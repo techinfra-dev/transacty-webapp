@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { LoadingSpinner } from '../../../../components/ui/LoadingSpinner.tsx'
 import { useTransactionDetailModalStore } from '../../../../store/transactionDetailModalStore.ts'
@@ -40,6 +41,8 @@ type TransactionsHistoryTableProps = {
   transactionsQuery: UseQueryResult<TransactionsListResponse, Error>
   rows: TransactionItem[]
   emptyMessage?: string
+  /** Optional control under the empty message, e.g. "Clear filters". */
+  emptyAction?: ReactNode
   minLoadingHeight?: string
 }
 
@@ -47,6 +50,7 @@ export function TransactionsHistoryTable({
   transactionsQuery,
   rows,
   emptyMessage = 'No transactions found.',
+  emptyAction,
   minLoadingHeight = 'min-h-[240px]',
 }: TransactionsHistoryTableProps) {
   const openTransactionDetail = useTransactionDetailModalStore(
@@ -72,9 +76,12 @@ export function TransactionsHistoryTable({
 
   if (rows.length === 0) {
     return (
-      <p className="px-6 py-12 text-center [font-family:var(--font-body)] text-sm text-[var(--dash-fg-subtle)]">
-        {emptyMessage}
-      </p>
+      <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+        <p className="[font-family:var(--font-body)] text-sm text-[var(--dash-fg-subtle)]">
+          {emptyMessage}
+        </p>
+        {emptyAction}
+      </div>
     )
   }
 

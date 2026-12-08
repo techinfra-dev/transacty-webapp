@@ -4,6 +4,7 @@ import type {
   TransactionItem,
   TransactionStatus,
 } from '../../services/transactionsSchemas.ts'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 const RAIL_CURRENCY: Record<string, string> = {
   india: 'INR',
@@ -153,12 +154,14 @@ export function formatTransactionDateParts(
   }
   return {
     date: date.toLocaleDateString('en-US', {
+      ...merchantTimeZoneOption(),
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     }),
     time: date
       .toLocaleTimeString('en-US', {
+        ...merchantTimeZoneOption(),
         hour: 'numeric',
         minute: '2-digit',
         ...(options?.includeSeconds ? { second: '2-digit' } : {}),
@@ -173,12 +176,14 @@ export function formatTransactionDate(isoDate: string) {
     return isoDate
   }
   const dateStr = date.toLocaleDateString('en-US', {
+    ...merchantTimeZoneOption(),
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   })
   const timeStr = date
     .toLocaleTimeString('en-US', {
+      ...merchantTimeZoneOption(),
       hour: '2-digit',
       minute: '2-digit',
     })

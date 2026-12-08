@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query'
+import { keepPreviousData, useQueries } from '@tanstack/react-query'
 import { usePortalEnvironmentStore } from '../../../store/portalEnvironmentStore.ts'
 import { listTransactions } from '../services/transactionsService.ts'
 import type {
@@ -12,6 +12,9 @@ type UseTransactionStatusCountsParams = {
   customerId?: string
   rail?: TransactionRailApi
   currency?: string
+  q?: string
+  fromDate?: string
+  toDate?: string
 }
 
 export function useTransactionStatusCounts({
@@ -19,6 +22,9 @@ export function useTransactionStatusCounts({
   customerId,
   rail,
   currency,
+  q,
+  fromDate,
+  toDate,
 }: UseTransactionStatusCountsParams) {
   const environment = usePortalEnvironmentStore((state) => state.environment)
   const normalizedCurrency = currency?.trim().toUpperCase() || undefined
@@ -35,7 +41,16 @@ export function useTransactionStatusCounts({
       queryKey: [
         'transactions-list-count',
         environment,
-        { type, customerId, rail, currency: normalizedCurrency, status },
+        {
+          type,
+          customerId,
+          rail,
+          currency: normalizedCurrency,
+          q,
+          fromDate,
+          toDate,
+          status,
+        },
       ],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         listTransactions({
@@ -44,12 +59,16 @@ export function useTransactionStatusCounts({
           customerId,
           rail,
           currency: normalizedCurrency,
+          q,
+          fromDate,
+          toDate,
           status,
           limit: 1,
           offset: 0,
           signal,
         }),
       staleTime: 30_000,
+      placeholderData: keepPreviousData,
       retry: false,
     })),
   })

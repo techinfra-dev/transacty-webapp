@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue.ts'
 import { useTransactionDetailModalStore } from '../../../store/transactionDetailModalStore.ts'
+import {
+  Route as transactionsRoute,
+  type TransactionsSearch,
+} from '../../../routes/dashboard.transactions.tsx'
 import type { TransactionStatusTabId } from '../components/transactions/TransactionStatusTabs.tsx'
 import { useTransactionStatusCounts } from './useTransactionStatusCounts.ts'
 import { useTransactionsListQuery } from './useTransactionsQueries.ts'
@@ -18,19 +23,112 @@ import {
 import { useBalanceQuery } from './useBalanceQuery.ts'
 import { useMarketsQuery } from './useMarketsQuery.ts'
 
+/** Search waits this long after typing stops (PORTAL_FRONTEND_SPEC §21). */
+const SEARCH_DEBOUNCE_MS = 300
+/** The API only searches from 3 characters (a full transaction ID is longer). */
+const MIN_SEARCH_LENGTH = 3
+const DEFAULT_PAGE_SIZE = 10
+
+/** Filter keys that count as "active filters" (environment is not one). */
+const FILTER_KEYS = [
+  'q',
+  'status',
+  'type',
+  'rail',
+  'customerId',
+  'fromDate',
+  'toDate',
+] as const satisfies ReadonlyArray<keyof TransactionsSearch>
+
+/**
+ * Transactions page state. All filtering happens on the server: filters are
+ * kept in the URL, sent as query params, and `total` drives pagination. The
+ * browser never filters the loaded page.
+ */
 export function useTransactionsPage() {
-  const [query, setQuery] = useState('')
-  const [selectedRail, setSelectedRail] = useState<TransactionRailFilter>('all')
-  const [selectedMethod, setSelectedMethod] = useState('all')
-  const [selectedStatus, setSelectedStatus] = useState('all')
-  const [customerIdFilter, setCustomerIdFilter] = useState('')
+  const search = transactionsRoute.useSearch()
+  const navigate = useNavigate({ from: transactionsRoute.fullPath })
+
+  /**
+   * Update the URL filters. Any filter change goes back to page 1 unless the
+   * update sets `page` itself. `replace` keeps typing out of browser history.
+   */
+  function updateSearch(
+    patch: Partial<TransactionsSearch>,
+    options: { replace?: boolean } = {},
+  ) {
+    void navigate({
+      search: (previous) => {
+        const next: TransactionsSearch = { ...previous, page: undefined, ...patch }
+        for (const key of Object.keys(next) as Array<keyof TransactionsSearch>) {
+          if (next[key] === undefined || next[key] === '') delete next[key]
+        }
+        if (next.page === 1) delete next.page
+        if (next.pageSize === DEFAULT_PAGE_SIZE) delete next.pageSize
+        return next
+      },
+      replace: options.replace ?? false,
+    })
+  }
+
+  const currentPage = search.page ?? 1
+  const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
+  const selectedStatus = search.status ?? 'all'
+  const selectedMethod = search.type ?? 'all'
+  const selectedRail: TransactionRailFilter = search.rail ?? 'all'
+  const appliedStartDate = search.fromDate ?? ''
+  const appliedEndDate = search.toDate ?? ''
+
+  // Text boxes keep their own value while typing; the URL gets the debounced value.
+  const [query, setQueryInput] = useState(search.q ?? '')
+  const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS)
+  useEffect(() => {
+    void navigate({
+      search: (previous) => {
+        if ((previous.q ?? '') === debouncedQuery) return previous
+        const next = { ...previous, page: undefined, q: debouncedQuery || undefined }
+        if (!next.q) delete next.q
+        delete next.page
+        return next
+      },
+      replace: true,
+    })
+  }, [debouncedQuery, navigate])
+
+  const [customerIdFilter, setCustomerIdInput] = useState(search.customerId ?? '')
+  const normalizedCustomerId = customerIdFilter.trim()
+  const debouncedCustomerId = useDebouncedValue(normalizedCustomerId, SEARCH_DEBOUNCE_MS)
+  const isCustomerIdValid =
+    normalizedCustomerId.length === 0 ||
+    customerWalletIdFilterSchema.safeParse(normalizedCustomerId).success
+  const customerIdFilterError = isCustomerIdValid
+    ? null
+    : 'Enter a valid customer wallet UUID.'
+  useEffect(() => {
+    const isValid =
+      debouncedCustomerId.length === 0 ||
+      customerWalletIdFilterSchema.safeParse(debouncedCustomerId).success
+    if (!isValid) return
+    void navigate({
+      search: (previous) => {
+        if ((previous.customerId ?? '') === debouncedCustomerId) return previous
+        const next = {
+          ...previous,
+          page: undefined,
+          customerId: debouncedCustomerId || undefined,
+        }
+        if (!next.customerId) delete next.customerId
+        delete next.page
+        return next
+      },
+      replace: true,
+    })
+  }, [debouncedCustomerId, navigate])
+
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false)
   const [tempStartDate, setTempStartDate] = useState('')
   const [tempEndDate, setTempEndDate] = useState('')
-  const [appliedStartDate, setAppliedStartDate] = useState('')
-  const [appliedEndDate, setAppliedEndDate] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
+
   const openTransactionDetail = useTransactionDetailModalStore(
     (state) => state.openTransactionDetail,
   )
@@ -45,28 +143,7 @@ export function useTransactionsPage() {
       openTransactionDetail(id)
     }
   }
-  const normalizedCustomerId = customerIdFilter.trim()
-  const debouncedCustomerId = useDebouncedValue(normalizedCustomerId, 350)
-  const isCustomerIdValid =
-    normalizedCustomerId.length === 0 ||
-    customerWalletIdFilterSchema.safeParse(normalizedCustomerId).success
-  const isDebouncedCustomerIdValid =
-    debouncedCustomerId.length > 0 &&
-    customerWalletIdFilterSchema.safeParse(debouncedCustomerId).success
-  const customerIdFilterError = isCustomerIdValid
-    ? null
-    : 'Enter a valid customer wallet UUID.'
-  const normalizedQuery = query.trim().toLowerCase()
-  const offset = (currentPage - 1) * pageSize
-  const listType =
-    selectedMethod === 'all' ? undefined : (selectedMethod as TransactionType)
-  const listStatus =
-    selectedStatus === 'all' ? undefined : (selectedStatus as TransactionStatus)
-  const listCustomerId =
-    isCustomerIdValid && isDebouncedCustomerIdValid
-      ? debouncedCustomerId
-      : undefined
-  const listRail = transactionRailFilterToApiParam(selectedRail)
+
   const marketsQuery = useMarketsQuery()
   const balanceQuery = useBalanceQuery()
   const railOptions = useMemo(() => {
@@ -77,64 +154,62 @@ export function useTransactionsPage() {
     return getTransactionRailFilterOptions(enabledRails)
   }, [marketsQuery.data, balanceQuery.data?.items])
 
+  // Drop a rail from the URL that this merchant does not have (only once the
+  // rail list has loaded, so a shared link is not wiped on first render).
+  const railsLoaded = marketsQuery.isSuccess && balanceQuery.isSuccess
   useEffect(() => {
     if (
-      selectedRail !== 'all' &&
-      !railOptions.some((option) => option.value === selectedRail)
+      railsLoaded &&
+      search.rail &&
+      !railOptions.some((option) => option.value === search.rail)
     ) {
-      setSelectedRail('all')
-      setCurrentPage(1)
+      void navigate({
+        search: (previous) => {
+          const next = { ...previous }
+          delete next.rail
+          delete next.page
+          return next
+        },
+        replace: true,
+      })
     }
-  }, [railOptions, selectedRail])
+  }, [railsLoaded, railOptions, search.rail, navigate])
 
-  const statusCountsQuery = useTransactionStatusCounts({
+  const urlQuery = search.q ?? ''
+  const serverQuery = urlQuery.length >= MIN_SEARCH_LENGTH ? urlQuery : undefined
+  const listType = search.type as TransactionType | undefined
+  const listStatus = search.status as TransactionStatus | undefined
+  const listRail = transactionRailFilterToApiParam(selectedRail)
+  const listCustomerId = search.customerId
+  const offset = (currentPage - 1) * pageSize
+
+  const sharedFilters = {
     type: listType,
     customerId: listCustomerId,
     rail: listRail,
-  })
+    q: serverQuery,
+    fromDate: search.fromDate,
+    toDate: search.toDate,
+  }
 
-  const transactionsQuery = useTransactionsListQuery({
-    type: listType,
-    status: listStatus,
-    customerId: listCustomerId,
-    rail: listRail,
-    limit: pageSize,
-    offset,
-  })
-  const filteredTransactions = useMemo(
-    () =>
-      (transactionsQuery.data?.items ?? []).filter((transaction) => {
-        const matchesQuery =
-          normalizedQuery.length === 0 ||
-          transaction.id.toLowerCase().includes(normalizedQuery) ||
-          (transaction.platformOrderId || '').toLowerCase().includes(normalizedQuery) ||
-          (transaction.customerWalletId || '').toLowerCase().includes(normalizedQuery)
+  const statusCountsQuery = useTransactionStatusCounts(sharedFilters)
 
-        const transactionTime = new Date(transaction.createdAt).getTime()
-        const startTime = appliedStartDate
-          ? new Date(`${appliedStartDate}T00:00:00`).getTime()
-          : Number.NEGATIVE_INFINITY
-        const endTime = appliedEndDate
-          ? new Date(`${appliedEndDate}T23:59:59`).getTime()
-          : Number.POSITIVE_INFINITY
-        const matchesDateRange = transactionTime >= startTime && transactionTime <= endTime
-
-        return matchesQuery && matchesDateRange
-      }),
-    [
-      transactionsQuery.data?.items,
-      normalizedQuery,
-      appliedStartDate,
-      appliedEndDate,
-    ],
+  const transactionsQuery = useTransactionsListQuery(
+    { ...sharedFilters, status: listStatus, limit: pageSize, offset },
+    { keepPreviousPage: true },
   )
 
+  const filteredTransactions = transactionsQuery.data?.items ?? []
   const totalItems = transactionsQuery.data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
-  const startItem = totalItems === 0 ? 0 : offset + 1
-  const pageRowCount = transactionsQuery.data?.items.length ?? 0
+  const startItem = totalItems === 0 || filteredTransactions.length === 0 ? 0 : offset + 1
   const endItem =
-    totalItems === 0 ? 0 : Math.min(offset + pageRowCount, totalItems)
+    startItem === 0 ? 0 : Math.min(offset + filteredTransactions.length, totalItems)
+
+  const hasActiveFilters =
+    FILTER_KEYS.some((key) => search[key] !== undefined) ||
+    query.trim().length > 0 ||
+    customerIdFilter.trim().length > 0
 
   const statusTabs = useMemo(
     () => [
@@ -158,9 +233,63 @@ export function useTransactionsPage() {
     [statusCountsQuery.counts],
   )
 
+  function setQuery(value: string) {
+    setQueryInput(value)
+  }
+
+  function setCustomerIdFilter(value: string) {
+    setCustomerIdInput(value)
+  }
+
   function setStatusTab(id: TransactionStatusTabId) {
-    setSelectedStatus(id)
-    setCurrentPage(1)
+    updateSearch({ status: id === 'all' ? undefined : id })
+  }
+
+  function setSelectedRail(value: TransactionRailFilter) {
+    updateSearch({ rail: value === 'all' ? undefined : value })
+  }
+
+  function setSelectedMethod(value: string) {
+    updateSearch({
+      type: value === 'all' ? undefined : (value as TransactionType),
+    })
+  }
+
+  function setCurrentPage(next: number | ((previous: number) => number)) {
+    const page = typeof next === 'function' ? next(currentPage) : next
+    updateSearch({ page: Math.max(1, page) })
+  }
+
+  function setPageSize(value: number) {
+    updateSearch({ pageSize: value })
+  }
+
+  function applyDateFilters() {
+    let from = tempStartDate
+    let to = tempEndDate
+    if (from && to && from > to) {
+      ;[from, to] = [to, from]
+    }
+    updateSearch({ fromDate: from || undefined, toDate: to || undefined })
+    setIsFilterDialogOpen(false)
+  }
+
+  function resetDateFilters() {
+    setTempStartDate('')
+    setTempEndDate('')
+    updateSearch({ fromDate: undefined, toDate: undefined })
+  }
+
+  /** Clear every filter (the environment toggle is not part of the URL). */
+  function clearFilters() {
+    setQueryInput('')
+    setCustomerIdInput('')
+    setTempStartDate('')
+    setTempEndDate('')
+    void navigate({
+      search: (previous) =>
+        previous.pageSize ? { pageSize: previous.pageSize } : {},
+    })
   }
 
   function openFilterDialog() {
@@ -178,13 +307,14 @@ export function useTransactionsPage() {
   return {
     query,
     setQuery,
+    isSearchTooShort:
+      query.trim().length > 0 && query.trim().length < MIN_SEARCH_LENGTH,
     selectedRail,
     setSelectedRail,
     railOptions,
     selectedMethod,
     setSelectedMethod,
     selectedStatus,
-    setSelectedStatus,
     customerIdFilter,
     customerIdFilterError,
     setCustomerIdFilter,
@@ -196,9 +326,11 @@ export function useTransactionsPage() {
     tempEndDate,
     setTempEndDate,
     appliedStartDate,
-    setAppliedStartDate,
     appliedEndDate,
-    setAppliedEndDate,
+    applyDateFilters,
+    resetDateFilters,
+    hasActiveFilters,
+    clearFilters,
     currentPage,
     setCurrentPage,
     pageSize,

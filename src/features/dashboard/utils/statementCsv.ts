@@ -6,7 +6,8 @@ import type {
 /** Column order is fixed by the API contract — keep it in step with the server. */
 const CSV_HEADERS = [
   'currency',
-  'date',
+  'date_utc',
+  'date_local',
   'description',
   'transaction_id',
   'transaction_type',
@@ -53,6 +54,7 @@ function buildAccountRows(account: StatementAccount) {
     row([
       currency,
       '',
+      '',
       'Opening balance',
       '', '', '', '', '', '', '',
       '', '', '',
@@ -66,6 +68,7 @@ function buildAccountRows(account: StatementAccount) {
       row([
         currency,
         formatCsvDate(line.date),
+        line.dateLocal,
         line.description,
         line.transactionId,
         line.transactionType,
@@ -86,6 +89,7 @@ function buildAccountRows(account: StatementAccount) {
   rows.push(
     row([
       currency,
+      '',
       '',
       'Closing balance',
       '', '', '', '', '', '', '',

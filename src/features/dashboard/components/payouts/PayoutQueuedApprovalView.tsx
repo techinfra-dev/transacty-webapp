@@ -5,6 +5,7 @@ import {
   getPayoutQueuedApprovalId,
   type PayoutQueuedApproval,
 } from '../../services/payoutCreateResult.ts'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 type PayoutQueuedApprovalViewProps = {
   approval: PayoutQueuedApproval
@@ -22,6 +23,7 @@ function formatExpiry(expiresAt: string | null | undefined) {
     return expiresAt
   }
   return date.toLocaleString('en-US', {
+    ...merchantTimeZoneOption(),
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

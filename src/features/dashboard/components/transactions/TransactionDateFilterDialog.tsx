@@ -1,4 +1,9 @@
 import { Dialog } from '../../../../components/ui/Dialog.tsx'
+import { getMerchantTimeZone } from '../../../../store/merchantTimezoneStore.ts'
+import {
+  formatTimeZoneLabel,
+  getMerchantToday,
+} from '../../../../utils/merchantDateFormat.ts'
 
 type TransactionDateFilterDialogProps = {
   isOpen: boolean
@@ -21,12 +26,17 @@ export function TransactionDateFilterDialog({
   onReset,
   onApply,
 }: TransactionDateFilterDialogProps) {
+  const today = getMerchantToday()
+  const timeZone = getMerchantTimeZone()
+  const zoneNote = timeZone
+    ? `Whole days in ${formatTimeZoneLabel(timeZone)}, both included.`
+    : 'Whole days, both included.'
   return (
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
       title="Date range"
-      description="Narrow results by when the transaction was created."
+      description={`Narrow results by when the transaction was created. ${zoneNote}`}
       maxWidthClassName="max-w-md"
       bodyVariant="framed"
       footer={
@@ -55,6 +65,7 @@ export function TransactionDateFilterDialog({
             <input
               type="date"
               value={tempStartDate}
+              max={tempEndDate || today}
               onChange={(event) => onTempStartDateChange(event.target.value)}
             />
           </span>
@@ -66,6 +77,7 @@ export function TransactionDateFilterDialog({
               type="date"
               value={tempEndDate}
               min={tempStartDate || undefined}
+              max={today}
               onChange={(event) => onTempEndDateChange(event.target.value)}
             />
           </span>

@@ -208,7 +208,7 @@ export function DashboardStatCard({
             ·
           </span>
           <span
-            className={`inline-flex max-w-full shrink-0 items-center truncate rounded-full px-2 py-0.5 [font-family:var(--font-body)] text-[11px] font-semibold capitalize ${pillClass}`}
+            className={`inline-flex max-w-full shrink-0 items-center truncate rounded-full px-2 py-0.5 [font-family:var(--font-body)] text-xs font-semibold capitalize ${pillClass}`}
           >
             {statusDisplay}
           </span>

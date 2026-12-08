@@ -96,7 +96,7 @@ export const tabContent: Record<
   'api-keys': {
     title: 'API keys',
     description:
-      'Generate, rotate, and revoke API keys used by your backend integration with Transcaty endpoints.',
+      'Generate, rotate, and revoke API keys used by your backend integration with Transacty endpoints.',
   },
   webhooks: {
     title: 'Webhooks',

@@ -16,6 +16,7 @@ import {
   isValidVndAmount,
   sanitizeVndAmount,
 } from '../utils/vietnamMarket.ts'
+import { merchantTimeZoneOption } from '../../../utils/merchantDateFormat.ts'
 
 type VietnamPayinDialogProps = {
   isOpen: boolean
@@ -60,6 +61,7 @@ function PaymentInfoPanel({ created }: { created: VnPayinResponse }) {
     const date = new Date(created.expiresAt)
     if (Number.isNaN(date.getTime())) return created.expiresAt
     return date.toLocaleString('en-US', {
+      ...merchantTimeZoneOption(),
       month: 'short',
       day: 'numeric',
       hour: 'numeric',

@@ -21,6 +21,7 @@ import {
 import { SettingsKycGate } from './SettingsKycGate.tsx'
 import { settingsFieldLabelClass } from './settingsFieldUtils.ts'
 import { DEVELOPER_DOCS_URL } from './settingsTabs.ts'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 function formatCreatedAt(isoDate: string) {
   const timestamp = new Date(isoDate)
@@ -28,6 +29,7 @@ function formatCreatedAt(isoDate: string) {
     return isoDate
   }
   return timestamp.toLocaleString('en-US', {
+    ...merchantTimeZoneOption(),
     year: 'numeric',
     month: 'short',
     day: 'numeric',

@@ -1,3 +1,4 @@
+import { merchantTimeZoneOption } from '../../../utils/merchantDateFormat.ts'
 const AUDIT_ACTION_LABELS: Record<string, string> = {
   'portal.session.login': 'Signed in',
   'portal.session.logout': 'Signed out',
@@ -27,6 +28,7 @@ export function formatAuditDate(isoDate: string) {
     return isoDate
   }
   return date.toLocaleString('en-US', {
+    ...merchantTimeZoneOption(),
     month: 'short',
     day: 'numeric',
     year: 'numeric',

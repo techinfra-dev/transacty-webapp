@@ -16,6 +16,7 @@ import {
   getTransactionFeeColumnDisplay,
   getTransactionPaidColumnDisplay,
 } from './transactions/transactionAmountUtils.ts'
+import { merchantTimeZoneOption } from '../../../utils/merchantDateFormat.ts'
 
 function truncateId(id: string) {
   if (id.length <= 12) return id
@@ -33,11 +34,12 @@ function formatDateCompact(isoDate: string) {
     return isoDate
   }
   const day = date.toLocaleDateString('en-US', {
+    ...merchantTimeZoneOption(),
     month: 'short',
     day: 'numeric',
   })
   const time = date
-    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    .toLocaleTimeString('en-US', { ...merchantTimeZoneOption(), hour: 'numeric', minute: '2-digit' })
     .replace(/ ([AP]M)$/i, '\u00A0$1')
   return `${day} · ${time}`
 }

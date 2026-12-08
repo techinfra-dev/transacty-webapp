@@ -22,6 +22,7 @@ import {
   settingsFieldInputClass,
   settingsFieldLabelClass,
 } from './settingsFieldUtils.ts'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 export function WebhooksSettingsContent() {
   const [urlDraft, setUrlDraft] = useState('')
@@ -307,7 +308,7 @@ export function WebhooksSettingsContent() {
                     </p>
                     <p className="[font-family:var(--font-body)] text-xs text-(--color-secondary)">
                       {delivery.createdAt
-                        ? new Date(delivery.createdAt).toLocaleString()
+                        ? new Date(delivery.createdAt).toLocaleString(undefined, merchantTimeZoneOption())
                         : '—'}
                       {typeof delivery.attemptCount === 'number'
                         ? ` · attempts ${delivery.attemptCount}`

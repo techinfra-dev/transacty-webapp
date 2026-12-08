@@ -174,7 +174,7 @@ export function IndiaH2hPayinDialog({
             </p>
           ) : null}
           {instance?.paymentInstructions ? (
-            <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-(--color-accent)/30 bg-(--color-card) p-2 text-[11px] leading-relaxed">
+            <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-(--color-accent)/30 bg-(--color-card) p-2 text-xs leading-relaxed">
               {JSON.stringify(instance.paymentInstructions, null, 2)}
             </pre>
           ) : null}

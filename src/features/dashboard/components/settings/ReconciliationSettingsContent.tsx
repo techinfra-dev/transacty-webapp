@@ -15,27 +15,22 @@ import { downloadReconciliationRowsAsCsv } from '../../utils/reconciliationCsv.t
 import { validateReconciliationDateRange } from '../../utils/reconciliationDateUtils.ts'
 import { isVisibleCurrency } from '../../utils/balanceWalletUtils.ts'
 import { TransactionsFooter } from '../transactions/TransactionsFooter.tsx'
+import {
+  getMerchantToday,
+  inMerchantZone,
+} from '../../../../utils/merchantDateFormat.ts'
+import { ReportPeriodCaption } from './ReportPeriodCaption.tsx'
 import { SettingsCard } from './SettingsCard.tsx'
 import { settingsFieldInputClass, settingsFieldLabelClass } from './settingsFieldUtils.ts'
 
-function formatDateInputValue(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
+/** This month so far, as whole days in the merchant's time zone. */
 function getDefaultDateRange() {
-  const now = new Date()
-  const from = new Date(now.getFullYear(), now.getMonth(), 1)
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  return {
-    from: formatDateInputValue(from),
-    to: formatDateInputValue(to),
-  }
+  const today = getMerchantToday()
+  return { from: `${today.slice(0, 8)}01`, to: today }
 }
 
-function formatReportDate(value: string | undefined) {
+/** UTC timestamp shown in the report's zone (matches the row's `*Local` field). */
+function formatReportDate(value: string | null | undefined, timeZone?: string) {
   if (!value) {
     return '—'
   }
@@ -43,13 +38,19 @@ function formatReportDate(value: string | undefined) {
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return date.toLocaleString(
+    'en-US',
+    inMerchantZone(
+      {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      },
+      timeZone,
+    ),
+  )
 }
 
 function truncateId(id: string) {
@@ -286,7 +287,7 @@ export function ReconciliationSettingsContent() {
               <input
                 type="date"
                 value={toDate}
-                max={formatDateInputValue(new Date())}
+                max={getMerchantToday()}
                 onChange={(event) => setToDate(event.target.value)}
                 className={settingsFieldInputClass}
               />
@@ -301,6 +302,13 @@ export function ReconciliationSettingsContent() {
             {isDownloading ? 'Downloading…' : 'Download CSV'}
           </button>
         </div>
+        {rangeValid && reconciliationQuery.data ? (
+          <ReportPeriodCaption
+            fromLocal={reconciliationQuery.data.fromLocal}
+            toLocal={reconciliationQuery.data.toLocal}
+            timeZone={reconciliationQuery.data.timezone}
+          />
+        ) : null}
         {!rangeValid && dateRangeValidation.errorMessage ? (
           <p className="settings-error settings-error--inline">
             {dateRangeValidation.errorMessage}
@@ -390,7 +398,7 @@ export function ReconciliationSettingsContent() {
                       className="settings-recon-table-row"
                     >
                       <p className="settings-recon-table-muted">
-                        {formatReportDate(rowDate)}
+                        {formatReportDate(rowDate, reconciliationQuery.data?.timezone)}
                       </p>
                       <p>{toTitleCase(row.type)}</p>
                       <p>

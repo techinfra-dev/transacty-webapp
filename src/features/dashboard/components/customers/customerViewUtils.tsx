@@ -1,4 +1,5 @@
 import type { CustomerStatus } from '../../services/customersSchemas.ts'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 export const statusFilterOptions = [
   { value: 'all', label: 'All statuses' },
@@ -82,11 +83,13 @@ export function formatDateTime(value: string) {
   }
   return {
     primary: date.toLocaleDateString('en-US', {
+      ...merchantTimeZoneOption(),
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     }),
     secondary: date.toLocaleTimeString('en-US', {
+      ...merchantTimeZoneOption(),
       hour: '2-digit',
       minute: '2-digit',
     }),

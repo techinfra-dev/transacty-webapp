@@ -1,5 +1,10 @@
 import type { TransactionItem } from '../services/transactionsSchemas.ts'
 import { toLocalDateKey } from './dashboardChartUtils.ts'
+import {
+  addDaysToDateKey,
+  formatDateKey,
+  getMerchantToday,
+} from '../../../utils/merchantDateFormat.ts'
 
 export type WalletSparklinePoint = {
   key: string
@@ -7,15 +12,6 @@ export type WalletSparklinePoint = {
   label: string
 }
 
-function startOfLocalDay(date: Date) {
-  const next = new Date(date)
-  next.setHours(0, 0, 0, 0)
-  return next
-}
-
-function formatSparkDateLabel(date: Date) {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
 
 function signedTxAmount(item: TransactionItem): number {
   const raw = Number(item.netAmount ?? item.amount)
@@ -34,15 +30,14 @@ export function buildWalletBalanceSparkline(
   currentBalance: number,
   periodDays = 30,
 ): WalletSparklinePoint[] {
-  const today = startOfLocalDay(new Date())
+  // Days are the merchant's calendar days (see toLocalDateKey).
+  const today = getMerchantToday()
   const days: Array<{ key: string; label: string }> = []
   const dailyNet = new Map<string, number>()
 
   for (let offset = periodDays - 1; offset >= 0; offset -= 1) {
-    const day = new Date(today)
-    day.setDate(today.getDate() - offset)
-    const key = toLocalDateKey(day)
-    days.push({ key, label: formatSparkDateLabel(day) })
+    const key = addDaysToDateKey(today, -offset)
+    days.push({ key, label: formatDateKey(key) })
     dailyNet.set(key, 0)
   }
 

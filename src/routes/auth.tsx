@@ -48,7 +48,7 @@ function resolveAuthHeading(pathname: string) {
   }
   return {
     title: 'Sign in',
-    subtitle: 'Login to your account',
+    subtitle: 'Sign in to your account',
   }
 }
 

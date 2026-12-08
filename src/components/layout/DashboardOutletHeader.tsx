@@ -114,7 +114,7 @@ export function DashboardOutletHeader({
                 </span>
               ) : null}
             </p>
-            <p className="truncate [font-family:var(--font-body)] text-[11.5px] text-(--color-secondary)">
+            <p className="truncate [font-family:var(--font-body)] text-xs text-(--color-secondary)">
               {email}
               {role ? (
                 <span className="text-(--color-accent)">{` · ${role.replace(/_/g, ' ')}`}</span>

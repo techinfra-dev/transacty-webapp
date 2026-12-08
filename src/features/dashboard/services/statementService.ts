@@ -3,10 +3,6 @@ import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { getAuthToken } from '../../auth/services/authSession.ts'
 import type { PortalEnvironment } from '../../../types/portalEnvironment.ts'
 import {
-  toReconciliationApiFromParam,
-  toReconciliationApiToParam,
-} from '../utils/reconciliationDateUtils.ts'
-import {
   statementResponseSchema,
   type StatementResponse,
 } from './statementSchemas.ts'
@@ -55,8 +51,9 @@ function buildParams(params: {
   const currency = params.currency?.trim().toUpperCase()
   return {
     environment: params.environment,
-    from: toReconciliationApiFromParam(params.from),
-    to: toReconciliationApiToParam(params.to),
+    // Whole local days (YYYY-MM-DD) in the merchant's time zone, both included.
+    fromDate: params.from,
+    toDate: params.to,
     // Omitted entirely for "all currencies".
     ...(currency ? { currency } : {}),
   }

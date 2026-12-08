@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
 import { Button } from '../../../components/ui/Button.tsx'
 import { Input } from '../../../components/ui/Input.tsx'
+import { PasswordInput } from '../../../components/ui/PasswordInput.tsx'
 import { Toast } from '../../../components/ui/Toast.tsx'
 import { useSignupMutation } from '../hooks/useAuthMutations.ts'
 import {
@@ -95,19 +96,19 @@ export function SignUpPage() {
     return (
       <div className="auth-form-enter space-y-5">
         <div className="space-y-2 text-center">
-          <h2 className="[font-family:var(--font-display)] text-xl font-semibold text-[#0F0700]">
+          <h2 className="[font-family:var(--font-display)] text-xl font-semibold text-(--auth-surface-text)">
             Welcome to Transacty
           </h2>
-          <p className="[font-family:var(--font-body)] text-sm text-[#566167]">
+          <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
             Your merchant id is ready. Keep it handy for support and docs.
           </p>
         </div>
 
         <div className="rounded-lg border border-[#9D8F82]/40 bg-[#F3E8D6]/40 px-4 py-3 text-center">
-          <p className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-wide text-[#566167]">
+          <p className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-wide text-(--auth-surface-muted)">
             Merchant id
           </p>
-          <code className="mt-1 block [font-family:ui-monospace,monospace] text-lg font-semibold text-[#0F0700]">
+          <code className="mt-1 block [font-family:ui-monospace,monospace] text-lg font-semibold text-(--auth-surface-text)">
             {welcomeSlug}
           </code>
           <button
@@ -136,7 +137,7 @@ export function SignUpPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="businessName"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
             Business name
           </label>
@@ -152,7 +153,7 @@ export function SignUpPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="email"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
             Email
           </label>
@@ -168,14 +169,13 @@ export function SignUpPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="password"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
             Password
           </label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={10}
             maxLength={128}
@@ -184,7 +184,7 @@ export function SignUpPage() {
           />
           <p
             id="password-requirements"
-            className="[font-family:var(--font-body)] text-xs leading-5 text-[#566167]"
+            className="[font-family:var(--font-body)] text-xs leading-5 text-(--auth-surface-muted)"
           >
             At least 10 characters, including a letter and a number. Avoid common
             passwords.
@@ -194,14 +194,13 @@ export function SignUpPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="confirmPassword"
-            className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+            className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
           >
-            Confirm Password
+            Confirm password
           </label>
-          <Input
+          <PasswordInput
             id="confirmPassword"
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             minLength={10}
             maxLength={128}
@@ -220,7 +219,7 @@ export function SignUpPage() {
           )}
         </Button>
 
-        <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+        <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           Already have an account?{' '}
           <Link
             to="/login"

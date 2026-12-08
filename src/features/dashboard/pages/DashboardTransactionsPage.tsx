@@ -11,27 +11,16 @@ export function DashboardTransactionsPage() {
     <section className="tx-history-page app-page-enter flex h-full min-h-0 flex-col gap-3">
       <TransactionsPageHeader
         query={tx.query}
-        onQueryChange={(value) => {
-          tx.setQuery(value)
-          tx.setCurrentPage(1)
-        }}
+        onQueryChange={tx.setQuery}
+        isSearchTooShort={tx.isSearchTooShort}
         customerIdFilter={tx.customerIdFilter}
         customerIdFilterError={tx.customerIdFilterError}
-        onCustomerIdFilterChange={(value) => {
-          tx.setCustomerIdFilter(value)
-          tx.setCurrentPage(1)
-        }}
+        onCustomerIdFilterChange={tx.setCustomerIdFilter}
         selectedRail={tx.selectedRail}
         railOptions={tx.railOptions}
-        onSelectedRailChange={(value) => {
-          tx.setSelectedRail(value)
-          tx.setCurrentPage(1)
-        }}
+        onSelectedRailChange={tx.setSelectedRail}
         selectedMethod={tx.selectedMethod}
-        onSelectedMethodChange={(value) => {
-          tx.setSelectedMethod(value)
-          tx.setCurrentPage(1)
-        }}
+        onSelectedMethodChange={tx.setSelectedMethod}
         totalItems={tx.totalItems}
         hasActiveDateFilter={
           tx.appliedStartDate.length > 0 || tx.appliedEndDate.length > 0
@@ -43,19 +32,8 @@ export function DashboardTransactionsPage() {
         tempEndDate={tx.tempEndDate}
         onTempStartDateChange={tx.setTempStartDate}
         onTempEndDateChange={tx.setTempEndDate}
-        onResetDateFilters={() => {
-          tx.setTempStartDate('')
-          tx.setTempEndDate('')
-          tx.setAppliedStartDate('')
-          tx.setAppliedEndDate('')
-          tx.setCurrentPage(1)
-        }}
-        onApplyDateFilters={() => {
-          tx.setAppliedStartDate(tx.tempStartDate)
-          tx.setAppliedEndDate(tx.tempEndDate)
-          tx.setCurrentPage(1)
-          tx.closeFilterDialog()
-        }}
+        onResetDateFilters={tx.resetDateFilters}
+        onApplyDateFilters={tx.applyDateFilters}
       />
 
       <TransactionsTableSection
@@ -64,16 +42,15 @@ export function DashboardTransactionsPage() {
         statusTab={tx.statusTab}
         onStatusTabChange={tx.setStatusTab}
         filteredTransactions={tx.filteredTransactions}
+        hasActiveFilters={tx.hasActiveFilters}
+        onClearFilters={tx.clearFilters}
         startItem={tx.startItem}
         endItem={tx.endItem}
         totalItems={tx.totalItems}
         pageSize={tx.pageSize}
         currentPage={tx.currentPage}
         totalPages={tx.totalPages}
-        onPageSizeChange={(value) => {
-          tx.setPageSize(value)
-          tx.setCurrentPage(1)
-        }}
+        onPageSizeChange={tx.setPageSize}
         onPreviousPage={() => tx.setCurrentPage((previousPage) => previousPage - 1)}
         onNextPage={() => tx.setCurrentPage((previousPage) => previousPage + 1)}
         isLiveEnvironment={portalEnvironment === 'live'}

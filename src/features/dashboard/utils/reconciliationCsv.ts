@@ -14,6 +14,8 @@ const CSV_HEADERS = [
   'Net amount',
   'Balance before',
   'Balance after',
+  'Created at (local)',
+  'Completed at (local)',
 ] as const
 
 function escapeCsvCell(value: string) {
@@ -51,6 +53,8 @@ export function buildReconciliationCsv(rows: ReconciliationRow[]) {
         row.netAmount ?? '',
         row.balanceBefore ?? '',
         row.balanceAfter ?? '',
+        row.createdAtLocal ?? '',
+        row.completedAtLocal ?? '',
       ]
         .map((cell) => escapeCsvCell(String(cell)))
         .join(','),

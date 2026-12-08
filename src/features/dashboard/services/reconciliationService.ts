@@ -3,19 +3,13 @@ import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { getAuthToken } from '../../auth/services/authSession.ts'
 import type { PortalEnvironment } from '../../../types/portalEnvironment.ts'
 import {
-  toReconciliationApiFromParam,
-  toReconciliationApiToParam,
-} from '../utils/reconciliationDateUtils.ts'
-import {
   reconciliationReportResponseSchema,
   type ReconciliationReportResponse,
 } from './reconciliationSchemas.ts'
 
+/** Whole local days (YYYY-MM-DD) in the merchant's time zone, both included. */
 function formatReconciliationApiDateRange(from: string, to: string) {
-  return {
-    from: toReconciliationApiFromParam(from),
-    to: toReconciliationApiToParam(to),
-  }
+  return { fromDate: from, toDate: to }
 }
 
 function getReconciliationErrorMessage(error: unknown) {
@@ -81,13 +75,12 @@ export async function getReconciliationReport(params: {
   to: string
 }): Promise<ReconciliationReportResponse> {
   try {
-    const { from, to } = formatReconciliationApiDateRange(params.from, params.to)
+    const dateRange = formatReconciliationApiDateRange(params.from, params.to)
     const response = await axiosInstance.get('me/reconciliation', {
       headers: getAuthHeader(),
       params: {
         environment: params.environment,
-        from,
-        to,
+        ...dateRange,
         format: 'json',
       },
     })
@@ -103,13 +96,12 @@ export async function downloadReconciliationCsv(params: {
   from: string
   to: string
 }): Promise<void> {
-  const { from, to } = formatReconciliationApiDateRange(params.from, params.to)
+  const dateRange = formatReconciliationApiDateRange(params.from, params.to)
   const response = await axiosInstance.get('me/reconciliation', {
     headers: getAuthHeader(),
     params: {
       environment: params.environment,
-      from,
-      to,
+      ...dateRange,
       format: 'csv',
     },
     responseType: 'blob',

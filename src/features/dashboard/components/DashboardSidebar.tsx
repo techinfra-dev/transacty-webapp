@@ -32,7 +32,7 @@ export function DashboardSidebar() {
         />
         <div className="rounded-xl border border-(--color-background)/20 bg-(--color-background)/10 px-4 py-3">
           <p className="[font-family:var(--font-display)] text-lg font-semibold">
-            Transcaty
+            Transacty
           </p>
           <p className="mt-1 [font-family:var(--font-body)] text-xs text-(--color-background)/80">
             Merchant workspace

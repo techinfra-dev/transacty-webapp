@@ -64,7 +64,7 @@ export function PayoutApprovalsTable({
     <div className="overflow-x-auto">
       <table className="payout-approvals-table w-full min-w-160 border-collapse text-left">
         <thead>
-          <tr className="border-b border-(--dash-hairline) [font-family:var(--font-body)] text-[11px] font-semibold uppercase tracking-[0.08em] text-(--dash-fg-subtle)">
+          <tr className="border-b border-(--dash-hairline) [font-family:var(--font-body)] text-xs font-semibold uppercase tracking-[0.08em] text-(--dash-fg-subtle)">
             <th className="px-4 py-2.5">Request</th>
             <th className="px-4 py-2.5">Amount</th>
             <th className="px-4 py-2.5">Rail</th>

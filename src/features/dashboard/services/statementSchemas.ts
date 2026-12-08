@@ -13,6 +13,8 @@ export const statementLineSchema = z
   .object({
     entryId: z.string(),
     date: z.string(),
+    /** `date` in the merchant's zone, e.g. "2026-12-01T16:00:00+06:00". */
+    dateLocal: z.string().nullable().optional(),
     entryType: z.string().optional(),
     description: z.string().optional(),
     transactionId: z.string().nullable().optional(),
@@ -50,8 +52,12 @@ export const statementResponseSchema = z
   .object({
     merchantId: z.string().optional(),
     environment: portalEnvironmentSchema.optional(),
+    /** IANA zone the range and `*Local` fields are in. */
+    timezone: z.string().optional(),
     from: z.string().optional(),
     to: z.string().optional(),
+    fromLocal: z.string().optional(),
+    toLocal: z.string().optional(),
     generatedAt: z.string().optional(),
     accounts: z.array(statementAccountSchema).default([]),
   })

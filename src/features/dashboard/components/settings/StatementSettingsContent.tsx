@@ -12,30 +12,25 @@ import {
 } from '../../services/statementSchemas.ts'
 import { validateReconciliationDateRange } from '../../utils/reconciliationDateUtils.ts'
 import { isVisibleWallet } from '../../utils/balanceWalletUtils.ts'
+import {
+  getMerchantToday,
+  inMerchantZone,
+} from '../../../../utils/merchantDateFormat.ts'
+import { ReportPeriodCaption } from './ReportPeriodCaption.tsx'
 import { SettingsCard } from './SettingsCard.tsx'
 import {
   settingsFieldInputClass,
   settingsFieldLabelClass,
 } from './settingsFieldUtils.ts'
 
-function formatDateInputValue(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
+/** This month so far, as whole days in the merchant's time zone. */
 function getDefaultDateRange() {
-  const now = new Date()
-  const from = new Date(now.getFullYear(), now.getMonth(), 1)
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  return {
-    from: formatDateInputValue(from),
-    to: formatDateInputValue(to),
-  }
+  const today = getMerchantToday()
+  return { from: `${today.slice(0, 8)}01`, to: today }
 }
 
-function formatStatementDate(value: string | undefined) {
+/** `date` (UTC) shown in the statement's zone, i.e. the line's `dateLocal`. */
+function formatStatementDate(value: string | undefined, timeZone?: string) {
   if (!value) {
     return '—'
   }
@@ -43,13 +38,19 @@ function formatStatementDate(value: string | undefined) {
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return date.toLocaleString(
+    'en-US',
+    inMerchantZone(
+      {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      },
+      timeZone,
+    ),
+  )
 }
 
 function truncateId(id: string) {
@@ -80,7 +81,13 @@ function AccountHeaderCard({ account }: { account: StatementAccount }) {
   )
 }
 
-function StatementRow({ line }: { line: StatementLine }) {
+function StatementRow({
+  line,
+  timeZone,
+}: {
+  line: StatementLine
+  timeZone?: string
+}) {
   const openTransactionDetail = useTransactionDetailModalStore(
     (state) => state.openTransactionDetail,
   )
@@ -90,7 +97,7 @@ function StatementRow({ line }: { line: StatementLine }) {
   return (
     <div className="settings-statement-table-row">
       <p className="settings-recon-table-muted">
-        {formatStatementDate(line.date)}
+        {formatStatementDate(line.date, timeZone)}
       </p>
       <p>{line.description ?? line.entryType ?? '—'}</p>
       <p className="settings-recon-table-mono" title={reference || undefined}>
@@ -171,6 +178,7 @@ export function StatementSettingsContent() {
     [statementQuery.data?.accounts],
   )
 
+  const statementTimeZone = statementQuery.data?.timezone
   const hasLines = accounts.some((account) => account.lines.length > 0)
   const canDownloadCsv =
     rangeValid &&
@@ -232,7 +240,7 @@ export function StatementSettingsContent() {
               <input
                 type="date"
                 value={toDate}
-                max={formatDateInputValue(new Date())}
+                max={getMerchantToday()}
                 onChange={(event) => setToDate(event.target.value)}
                 className={settingsFieldInputClass}
               />
@@ -263,6 +271,13 @@ export function StatementSettingsContent() {
           </button>
         </div>
 
+        {rangeValid && statementQuery.data ? (
+          <ReportPeriodCaption
+            fromLocal={statementQuery.data.fromLocal}
+            toLocal={statementQuery.data.toLocal}
+            timeZone={statementQuery.data.timezone}
+          />
+        ) : null}
         {!rangeValid ? (
           <p className="settings-error settings-error--inline">
             {dateRangeValidation.errorMessage}
@@ -308,7 +323,11 @@ export function StatementSettingsContent() {
                   </p>
                 ) : (
                   account.lines.map((line) => (
-                    <StatementRow key={line.entryId} line={line} />
+                    <StatementRow
+                      key={line.entryId}
+                      line={line}
+                      timeZone={statementTimeZone}
+                    />
                   ))
                 )}
               </div>

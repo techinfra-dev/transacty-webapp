@@ -36,24 +36,6 @@ function ChevronRightIcon() {
   )
 }
 
-function ChevronDownIcon() {
-  return (
-    <svg
-      width="11"
-      height="11"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  )
-}
-
 type CustomersFooterProps = {
   startItem: number
   endItem: number
@@ -100,12 +82,19 @@ export function CustomersFooter({
 
       <div className="tx-history-foot-spacer" />
 
-      <label className="tx-history-page-size">
+      {/* Same control as the Transactions footer so pagination looks identical. */}
+      <div className="tx-history-page-size-wrap">
         <select
+          className="tx-history-page-size-select"
           aria-label="Select customers per page"
           value={String(pageSize)}
-          disabled={isPending}
-          onChange={(event) => onPageSizeChange(Number(event.target.value))}
+          disabled={isPending || totalItems === 0}
+          onChange={(event) => {
+            const next = Number(event.target.value)
+            if (Number.isFinite(next) && next > 0) {
+              onPageSizeChange(next)
+            }
+          }}
         >
           {pageSizeOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -113,9 +102,8 @@ export function CustomersFooter({
             </option>
           ))}
         </select>
-        <span>per page</span>
-        <ChevronDownIcon />
-      </label>
+        <span className="tx-history-page-size-suffix">per page</span>
+      </div>
 
       <div className="tx-history-pager">
         <button

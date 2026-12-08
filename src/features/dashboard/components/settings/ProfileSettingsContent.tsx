@@ -5,6 +5,7 @@ import { updateAuthSessionUser } from '../../../auth/services/authSession.ts'
 import { useProfileQuery } from '../../hooks/useProfileQuery.ts'
 import { useUpdateProfileMutation } from '../../hooks/useUpdateProfileMutation.ts'
 import { SettingsCard } from './SettingsCard.tsx'
+import { TimeZoneSettingsCard } from './TimeZoneSettingsCard.tsx'
 import {
   settingsFieldInputClass,
   settingsFieldLabelClass,
@@ -230,6 +231,8 @@ export function ProfileSettingsContent() {
             Manage MFA setup and disable actions in the Security tab.
           </p>
         </SettingsCard>
+
+        <TimeZoneSettingsCard />
       </aside>
     </div>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState, type ComponentProps } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Button } from '../../../components/ui/Button.tsx'
 import { Input } from '../../../components/ui/Input.tsx'
+import { PasswordInput } from '../../../components/ui/PasswordInput.tsx'
 import { OtpInput } from '../../../components/ui/OtpInput.tsx'
 import { Toast } from '../../../components/ui/Toast.tsx'
 import {
@@ -21,7 +22,6 @@ import { getPostAuthNavigateOptions } from '../utils/postAuthNavigation.ts'
 type LoginStep = 'credentials' | 'mfa'
 
 export function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false)
   // A logout that failed with 503 hands us a message to show here, because the
   // dashboard toast unmounts as soon as we land on this page.
   const [errorMessage, setErrorMessage] = useState<string | null>(
@@ -41,7 +41,7 @@ export function LoginPage() {
   const [mfaCode, setMfaCode] = useState('')
 
   const navigate = useNavigate()
-  const search = useRouterState({ select: (state) => state.location.search })
+  const search = useRouterState({ select: (state) => state.location.searchStr })
   const nextPath = new URLSearchParams(search).get('next')
   const loginMutation = useLoginMutation()
   const mfaVerifyMutation = useMfaVerifyMutation()
@@ -90,7 +90,7 @@ export function LoginPage() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Unable to login right now. Please try again.',
+          : 'Unable to sign in right now. Please try again.',
       )
     }
   }
@@ -138,7 +138,7 @@ export function LoginPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+              className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
             >
               Email
             </label>
@@ -155,7 +155,7 @@ export function LoginPage() {
             <div className="flex items-center justify-between">
               <label
                 htmlFor="password"
-                className="[font-family:var(--font-body)] text-sm font-semibold text-[#2d3237]"
+                className="[font-family:var(--font-body)] text-sm font-semibold text-(--auth-surface-text)"
               >
                 Password
               </label>
@@ -166,39 +166,26 @@ export function LoginPage() {
                 Forgot password?
               </Link>
             </div>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                className="pr-12"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 h-auto cursor-pointer rounded-none bg-transparent px-3 text-xs text-[#566167] hover:bg-transparent hover:text-[#2d3237]"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? 'Hide' : 'Show'}
-              </Button>
-            </div>
+            <PasswordInput
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+            />
           </div>
 
           <Button type="submit" className="w-full" disabled={isBusy}>
             {loginMutation.isPending ? (
               <span className="inline-flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--color-background)/40 border-t-(--color-background)" />
-                Logging in...
+                Signing in...
               </span>
             ) : (
-              'Login'
+              'Sign in'
             )}
           </Button>
 
-          <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-[#566167]">
+          <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
             Don&apos;t have an account?{' '}
             <Link
               to="/signup"

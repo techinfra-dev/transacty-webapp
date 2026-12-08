@@ -12,6 +12,8 @@ const SETTINGS_TAB_IDS = new Set<SettingsTabId>([
   'permissions',
   'whitelisted-ip-addresses',
   'reconciliation-report',
+  'account-statement',
+  'fees',
   'api-keys',
   'webhooks',
 ])

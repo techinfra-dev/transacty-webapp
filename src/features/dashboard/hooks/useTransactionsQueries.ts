@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { usePortalEnvironmentStore } from '../../../store/portalEnvironmentStore.ts'
 import {
   createRefund,
@@ -22,14 +27,28 @@ export function useTransactionsListQuery(
     customerId?: string
     rail?: TransactionRailApi
     currency?: string
+    q?: string
+    fromDate?: string
+    toDate?: string
     limit: number
     offset: number
   },
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; keepPreviousPage?: boolean },
 ) {
   const environment = usePortalEnvironmentStore((state) => state.environment)
 
-  const { type, status, customerId, rail, currency, limit, offset } = params
+  const {
+    type,
+    status,
+    customerId,
+    rail,
+    currency,
+    q,
+    fromDate,
+    toDate,
+    limit,
+    offset,
+  } = params
 
   return useQuery({
     queryKey: [
@@ -42,6 +61,9 @@ export function useTransactionsListQuery(
       customerId ?? null,
       rail ?? null,
       currency ?? null,
+      q ?? null,
+      fromDate ?? null,
+      toDate ?? null,
     ],
     queryFn: ({ signal }) =>
       listTransactions({
@@ -51,11 +73,16 @@ export function useTransactionsListQuery(
         customerId,
         rail,
         currency,
+        q,
+        fromDate,
+        toDate,
         limit,
         offset,
         signal,
       }),
     enabled: options?.enabled ?? true,
+    // Keep the current rows on screen while the next filter/page loads.
+    placeholderData: options?.keepPreviousPage ? keepPreviousData : undefined,
     retry: false,
   })
 }

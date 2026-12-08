@@ -1,15 +1,5 @@
 export const RECONCILIATION_MAX_RANGE_DAYS = 93
 
-/** Convert YYYY-MM-DD (date input) to ISO datetime for the reconciliation API. */
-export function toReconciliationApiFromParam(dateOnly: string) {
-  return `${dateOnly}T00:00:00.000Z`
-}
-
-/** Inclusive end-of-day for the selected calendar date (UTC). */
-export function toReconciliationApiToParam(dateOnly: string) {
-  return `${dateOnly}T23:59:59.999Z`
-}
-
 export function getInclusiveDateRangeDayCount(from: string, to: string) {
   if (!from || !to) {
     return null

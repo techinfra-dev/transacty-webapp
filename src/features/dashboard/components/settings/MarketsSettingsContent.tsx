@@ -23,9 +23,11 @@ import type { BalanceWalletItem } from '../../services/balanceSchemas.ts'
 import type { PortalMarketRow } from '../../services/marketSchemas.ts'
 import { NuvionGetStartedCard } from './NuvionGetStartedCard.tsx'
 import { ServicesBoardCard } from './ServicesBoardCard.tsx'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 function formatMarketDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
+    ...merchantTimeZoneOption(),
     month: 'short',
     day: 'numeric',
     year: 'numeric',

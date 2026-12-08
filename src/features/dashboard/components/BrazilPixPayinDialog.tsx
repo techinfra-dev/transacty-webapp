@@ -8,6 +8,7 @@ import { Input } from '../../../components/ui/Input.tsx'
 import { useCreateBrPixPayinMutation } from '../hooks/useBrPayinMutations.ts'
 import type { BrPixPayinResponse } from '../services/brPayinSchemas.ts'
 import { useTransactionDetailModalStore } from '../../../store/transactionDetailModalStore.ts'
+import { merchantTimeZoneOption } from '../../../utils/merchantDateFormat.ts'
 
 const PIX_MIN = 10
 const PIX_MAX = 15_000
@@ -63,6 +64,7 @@ function PaymentInfoPanel({ created }: { created: BrPixPayinResponse }) {
     const date = new Date(created.expiresAt)
     if (Number.isNaN(date.getTime())) return created.expiresAt
     return date.toLocaleString('en-US', {
+      ...merchantTimeZoneOption(),
       month: 'short',
       day: 'numeric',
       hour: 'numeric',

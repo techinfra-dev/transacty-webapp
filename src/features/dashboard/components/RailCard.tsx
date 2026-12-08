@@ -92,11 +92,11 @@ export function RailCard({
       </div>
 
       {paused ? (
-        <p className="mt-2 [font-family:var(--font-body)] text-[11px] leading-snug text-(--color-secondary)">
+        <p className="mt-2 [font-family:var(--font-body)] text-xs leading-snug text-(--color-secondary)">
           Temporarily down
         </p>
       ) : rail.unlockReason ? (
-        <p className="mt-2 [font-family:var(--font-body)] text-[11px] leading-snug text-amber-800">
+        <p className="mt-2 [font-family:var(--font-body)] text-xs leading-snug text-amber-800">
           {rail.unlockReason}
         </p>
       ) : null}

@@ -10,6 +10,7 @@ import {
 import { isFeeScheduleVisible } from '../../utils/marketVisibility.ts'
 import type { FeeScheduleItem } from '../../services/feesSchemas.ts'
 import { SettingsCard } from './SettingsCard.tsx'
+import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
 
 function formatFeeType(value: string | undefined) {
   const key = (value ?? '').trim().toLowerCase()
@@ -57,6 +58,7 @@ function formatEffectiveFrom(iso: string | null | undefined) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '—'
   return date.toLocaleDateString('en-US', {
+    ...merchantTimeZoneOption(),
     month: 'short',
     day: 'numeric',
     year: 'numeric',

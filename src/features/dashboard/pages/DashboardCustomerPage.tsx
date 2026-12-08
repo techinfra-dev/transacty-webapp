@@ -37,6 +37,7 @@ import {
 } from '../hooks/useCustomersQueries.ts'
 import { useTransferRefundActions } from '../hooks/useTransferRefundActions.ts'
 import type { CustomerStatus } from '../services/customersSchemas.ts'
+import { merchantTimeZoneOption } from '../../../utils/merchantDateFormat.ts'
 
 const outlineBtn = 'dash-btn-outline'
 
@@ -205,6 +206,7 @@ export function DashboardCustomerPage() {
       const date = new Date(earliest)
       if (!Number.isNaN(date.getTime())) {
         sinceLabel = `Since ${date.toLocaleDateString('en-GB', {
+          ...merchantTimeZoneOption(),
           day: 'numeric',
           month: 'short',
         })}`

@@ -130,7 +130,7 @@ function PortalEnvironmentSegmentedControl({
           title="Test environment"
           aria-label="Use test environment"
           onClick={() => onRequestEnvironment('test')}
-          className={`rounded-md px-2 py-1.5 [font-family:var(--font-body)] text-[11.5px] font-semibold transition-colors ${
+          className={`rounded-md px-2 py-1.5 [font-family:var(--font-body)] text-xs font-semibold transition-colors ${
             portalEnvironment === 'test'
               ? 'bg-(--sidebar-segment-active-bg) text-(--sidebar-segment-active-text)'
               : 'bg-transparent text-(--sidebar-segment-inactive-text) hover:bg-(--sidebar-segment-hover)'
@@ -148,7 +148,7 @@ function PortalEnvironmentSegmentedControl({
           aria-label="Use live environment"
           disabled={liveSwitchBlocked}
           onClick={() => onRequestEnvironment('live')}
-          className={`rounded-md px-2 py-1.5 [font-family:var(--font-body)] text-[11px] font-semibold transition-colors ${
+          className={`rounded-md px-2 py-1.5 [font-family:var(--font-body)] text-xs font-semibold transition-colors ${
             portalEnvironment === 'live'
               ? 'bg-(--sidebar-segment-active-bg) text-(--sidebar-segment-active-text)'
               : 'bg-transparent text-(--sidebar-segment-inactive-text) hover:bg-(--sidebar-segment-hover)'
@@ -219,7 +219,7 @@ export function DashboardSidebarNav({
         {menuSections.map((section) => (
           <div key={section.title} className="space-y-1">
             {!collapsed ? (
-              <p className="px-2.5 pb-0.5 [font-family:var(--font-body)] text-[10px] font-semibold uppercase tracking-[0.14em] text-(--sidebar-section)">
+              <p className="px-2.5 pb-0.5 [font-family:var(--font-body)] text-xs font-semibold uppercase tracking-[0.14em] text-(--sidebar-section)">
                 {section.title}
               </p>
             ) : null}
@@ -275,7 +275,7 @@ export function DashboardSidebarNav({
         />
         <Button
           variant="ghost"
-          className={`h-[38px]! min-h-0! w-full rounded-lg border border-(--sidebar-border) bg-(--color-card) text-[11.5px]! text-(--sidebar-link)! hover:border-(--color-accent) hover:bg-(--sidebar-segment-hover) hover:text-(--sidebar-link-active)! ${
+          className={`h-[38px]! min-h-0! w-full rounded-lg border border-(--sidebar-border) bg-(--color-card) text-xs! text-(--sidebar-link)! hover:border-(--color-accent) hover:bg-(--sidebar-segment-hover) hover:text-(--sidebar-link-active)! ${
             collapsed ? 'px-0!' : 'px-3'
           }`}
           onClick={onLogout}
