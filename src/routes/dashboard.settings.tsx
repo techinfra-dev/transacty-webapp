@@ -6,6 +6,7 @@ const SETTINGS_TAB_IDS = new Set<SettingsTabId>([
   'profile',
   'security',
   'markets',
+  'fees',
   'business-preference',
   'settlement-accounts',
   'team',

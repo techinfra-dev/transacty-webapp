@@ -1079,6 +1079,9 @@ export function usePayoutFlow() {
   }
 
   function handleCreatePayout() {
+    if (isSubmitting) {
+      return
+    }
     setClientError(null)
     setNgnSubmitError(null)
     const validationError = validateCurrentStep()
@@ -1096,6 +1099,9 @@ export function usePayoutFlow() {
   }
 
   async function executeCreatePayout() {
+    if (isSubmitting) {
+      return
+    }
     setIsLivePayoutConfirmOpen(false)
     setApproveError(null)
     setNgnSubmitError(null)

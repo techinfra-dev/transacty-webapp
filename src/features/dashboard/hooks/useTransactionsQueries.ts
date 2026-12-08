@@ -6,9 +6,11 @@ import {
   getTransaction,
   listTransactions,
 } from '../services/transactionsService.ts'
+import { TRANSACTIONS_LIST_MAX_LIMIT } from '../components/transactions/transactionConstants.ts'
 import type {
   CreateRefundPayload,
   CreateTransferPayload,
+  TransactionItem,
   TransactionRailApi,
   TransactionStatus,
   TransactionType,
@@ -56,6 +58,79 @@ export function useTransactionsListQuery(
         signal,
       }),
     enabled: options?.enabled ?? true,
+    retry: false,
+  })
+}
+
+const MAX_FILTER_SCAN_RECORDS = 2000
+
+/**
+ * Fetches paginated pages from `GET me/transactions` when client-side search or
+ * date filters are active, because the endpoint does not yet support `search` /
+ * `from` / `to` query parameters.
+ */
+export function useTransactionsFilterScanQuery(
+  params: {
+    type?: TransactionType
+    status?: TransactionStatus
+    customerId?: string
+    rail?: TransactionRailApi
+    currency?: string
+  },
+  options?: { enabled?: boolean },
+) {
+  const environment = usePortalEnvironmentStore((state) => state.environment)
+  const { type, status, customerId, rail, currency } = params
+
+  return useQuery({
+    queryKey: [
+      'transactions-list',
+      'filter-scan',
+      environment,
+      type ?? null,
+      status ?? null,
+      customerId ?? null,
+      rail ?? null,
+      currency ?? null,
+    ],
+    queryFn: async ({ signal }) => {
+      const collected: TransactionItem[] = []
+      let offset = 0
+      let serverTotal = 0
+
+      while (collected.length < MAX_FILTER_SCAN_RECORDS) {
+        const remainingCapacity = MAX_FILTER_SCAN_RECORDS - collected.length
+        const page = await listTransactions({
+          environment,
+          type,
+          status,
+          customerId,
+          rail,
+          currency,
+          limit: Math.min(TRANSACTIONS_LIST_MAX_LIMIT, remainingCapacity),
+          offset,
+          signal,
+        })
+        serverTotal = page.total
+        if (page.items.length === 0) {
+          break
+        }
+        collected.push(...page.items)
+        offset += page.items.length
+        if (collected.length >= page.total) {
+          break
+        }
+      }
+
+      return {
+        items: collected,
+        total: serverTotal,
+        limit: TRANSACTIONS_LIST_MAX_LIMIT,
+        offset: 0,
+      }
+    },
+    enabled: options?.enabled ?? false,
+    staleTime: 30_000,
     retry: false,
   })
 }

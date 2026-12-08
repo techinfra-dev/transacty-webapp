@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue.ts'
 import { useTransactionDetailModalStore } from '../../../store/transactionDetailModalStore.ts'
 import type { TransactionStatusTabId } from '../components/transactions/TransactionStatusTabs.tsx'
 import { useTransactionStatusCounts } from './useTransactionStatusCounts.ts'
-import { useTransactionsListQuery } from './useTransactionsQueries.ts'
+import {
+  useTransactionsFilterScanQuery,
+  useTransactionsListQuery,
+} from './useTransactionsQueries.ts'
 import type {
   TransactionRailFilter,
   TransactionStatus,
@@ -57,6 +60,7 @@ export function useTransactionsPage() {
     ? null
     : 'Enter a valid customer wallet UUID.'
   const normalizedQuery = query.trim().toLowerCase()
+  const debouncedQuery = useDebouncedValue(normalizedQuery, 350)
   const offset = (currentPage - 1) * pageSize
   const listType =
     selectedMethod === 'all' ? undefined : (selectedMethod as TransactionType)
@@ -66,7 +70,6 @@ export function useTransactionsPage() {
     isCustomerIdValid && isDebouncedCustomerIdValid
       ? debouncedCustomerId
       : undefined
-  const listRail = transactionRailFilterToApiParam(selectedRail)
   const marketsQuery = useMarketsQuery()
   const balanceQuery = useBalanceQuery()
   const railOptions = useMemo(() => {
@@ -77,15 +80,12 @@ export function useTransactionsPage() {
     return getTransactionRailFilterOptions(enabledRails)
   }, [marketsQuery.data, balanceQuery.data?.items])
 
-  useEffect(() => {
-    if (
-      selectedRail !== 'all' &&
-      !railOptions.some((option) => option.value === selectedRail)
-    ) {
-      setSelectedRail('all')
-      setCurrentPage(1)
-    }
-  }, [railOptions, selectedRail])
+  const effectiveSelectedRail: TransactionRailFilter =
+    selectedRail === 'all' ||
+    railOptions.some((option) => option.value === selectedRail)
+      ? selectedRail
+      : 'all'
+  const listRail = transactionRailFilterToApiParam(effectiveSelectedRail)
 
   const statusCountsQuery = useTransactionStatusCounts({
     type: listType,
@@ -93,48 +93,104 @@ export function useTransactionsPage() {
     rail: listRail,
   })
 
-  const transactionsQuery = useTransactionsListQuery({
-    type: listType,
-    status: listStatus,
-    customerId: listCustomerId,
-    rail: listRail,
-    limit: pageSize,
-    offset,
-  })
-  const filteredTransactions = useMemo(
-    () =>
-      (transactionsQuery.data?.items ?? []).filter((transaction) => {
-        const matchesQuery =
-          normalizedQuery.length === 0 ||
-          transaction.id.toLowerCase().includes(normalizedQuery) ||
-          (transaction.platformOrderId || '').toLowerCase().includes(normalizedQuery) ||
-          (transaction.customerWalletId || '').toLowerCase().includes(normalizedQuery)
+  const hasSearchOrDateFilter =
+    debouncedQuery.length > 0 ||
+    appliedStartDate.length > 0 ||
+    appliedEndDate.length > 0
 
-        const transactionTime = new Date(transaction.createdAt).getTime()
-        const startTime = appliedStartDate
-          ? new Date(`${appliedStartDate}T00:00:00`).getTime()
-          : Number.NEGATIVE_INFINITY
-        const endTime = appliedEndDate
-          ? new Date(`${appliedEndDate}T23:59:59`).getTime()
-          : Number.POSITIVE_INFINITY
-        const matchesDateRange = transactionTime >= startTime && transactionTime <= endTime
-
-        return matchesQuery && matchesDateRange
-      }),
-    [
-      transactionsQuery.data?.items,
-      normalizedQuery,
-      appliedStartDate,
-      appliedEndDate,
-    ],
+  const pagedTransactionsQuery = useTransactionsListQuery(
+    {
+      type: listType,
+      status: listStatus,
+      customerId: listCustomerId,
+      rail: listRail,
+      limit: pageSize,
+      offset,
+    },
+    { enabled: !hasSearchOrDateFilter },
   )
 
-  const totalItems = transactionsQuery.data?.total ?? 0
+  const scanTransactionsQuery = useTransactionsFilterScanQuery(
+    {
+      type: listType,
+      status: listStatus,
+      customerId: listCustomerId,
+      rail: listRail,
+    },
+    { enabled: hasSearchOrDateFilter },
+  )
+
+  const transactionsQuery = hasSearchOrDateFilter
+    ? scanTransactionsQuery
+    : pagedTransactionsQuery
+
+  const filteredAllTransactions = useMemo(() => {
+    const sourceItems = transactionsQuery.data?.items ?? []
+    if (!hasSearchOrDateFilter) {
+      return sourceItems
+    }
+    const startTime = appliedStartDate
+      ? new Date(`${appliedStartDate}T00:00:00`).getTime()
+      : Number.NEGATIVE_INFINITY
+    const endTime = appliedEndDate
+      ? new Date(`${appliedEndDate}T23:59:59.999`).getTime()
+      : Number.POSITIVE_INFINITY
+
+    return sourceItems.filter((transaction) => {
+      const matchesQuery =
+        debouncedQuery.length === 0 ||
+        transaction.id.toLowerCase().includes(debouncedQuery) ||
+        (transaction.platformOrderId || '')
+          .toLowerCase()
+          .includes(debouncedQuery) ||
+        (transaction.customerWalletId || '')
+          .toLowerCase()
+          .includes(debouncedQuery)
+
+      const transactionTime = new Date(transaction.createdAt).getTime()
+      const matchesDateRange =
+        !Number.isNaN(transactionTime) &&
+        transactionTime >= startTime &&
+        transactionTime <= endTime
+
+      return matchesQuery && matchesDateRange
+    })
+  }, [
+    appliedEndDate,
+    appliedStartDate,
+    debouncedQuery,
+    hasSearchOrDateFilter,
+    transactionsQuery.data?.items,
+  ])
+
+  const scanTotal = scanTransactionsQuery.data?.total ?? 0
+  const scannedCount = scanTransactionsQuery.data?.items.length ?? 0
+  const scanTruncationNotice =
+    hasSearchOrDateFilter &&
+    !scanTransactionsQuery.isPending &&
+    !scanTransactionsQuery.isError &&
+    scanTotal > scannedCount
+      ? `Showing matches from the latest ${scannedCount.toLocaleString()} of ${scanTotal.toLocaleString()} transactions. Narrow type, status, rail, or customer filters to refine results.`
+      : null
+
+  const totalItems = hasSearchOrDateFilter
+    ? filteredAllTransactions.length
+    : (pagedTransactionsQuery.data?.total ?? 0)
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
-  const startItem = totalItems === 0 ? 0 : offset + 1
-  const pageRowCount = transactionsQuery.data?.items.length ?? 0
+  const safeCurrentPage = Math.min(currentPage, totalPages)
+  const safeOffset = (safeCurrentPage - 1) * pageSize
+  const filteredTransactions = useMemo(() => {
+    if (!hasSearchOrDateFilter) {
+      return filteredAllTransactions
+    }
+    return filteredAllTransactions.slice(safeOffset, safeOffset + pageSize)
+  }, [filteredAllTransactions, hasSearchOrDateFilter, pageSize, safeOffset])
+
+  const startItem = totalItems === 0 ? 0 : safeOffset + 1
   const endItem =
-    totalItems === 0 ? 0 : Math.min(offset + pageRowCount, totalItems)
+    totalItems === 0
+      ? 0
+      : Math.min(safeOffset + filteredTransactions.length, totalItems)
 
   const statusTabs = useMemo(
     () => [
@@ -178,7 +234,7 @@ export function useTransactionsPage() {
   return {
     query,
     setQuery,
-    selectedRail,
+    selectedRail: effectiveSelectedRail,
     setSelectedRail,
     railOptions,
     selectedMethod,
@@ -199,7 +255,7 @@ export function useTransactionsPage() {
     setAppliedStartDate,
     appliedEndDate,
     setAppliedEndDate,
-    currentPage,
+    currentPage: safeCurrentPage,
     setCurrentPage,
     pageSize,
     setPageSize,
@@ -213,5 +269,6 @@ export function useTransactionsPage() {
     statusTabs,
     statusTab: selectedStatus as TransactionStatusTabId,
     setStatusTab,
+    scanTruncationNotice,
   }
 }

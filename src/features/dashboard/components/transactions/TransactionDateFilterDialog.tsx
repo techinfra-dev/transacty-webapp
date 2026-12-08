@@ -55,6 +55,7 @@ export function TransactionDateFilterDialog({
             <input
               type="date"
               value={tempStartDate}
+              max={tempEndDate || undefined}
               onChange={(event) => onTempStartDateChange(event.target.value)}
             />
           </span>

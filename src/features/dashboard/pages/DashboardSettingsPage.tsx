@@ -5,17 +5,22 @@ import { SettingsTabContentPanel } from '../components/settings/SettingsTabConte
 import { SettingsTabsSidebar } from '../components/settings/SettingsTabsSidebar.tsx'
 import type { SettingsTabId } from '../components/settings/settingsTabs.ts'
 
+const ADMIN_ONLY_TABS = new Set<SettingsTabId>([
+  'whitelisted-ip-addresses',
+  'api-keys',
+  'webhooks',
+])
+
 export function DashboardSettingsPage() {
   const navigate = useNavigate({ from: Route.fullPath })
   const { tab: tabFromSearch } = Route.useSearch()
   const { isAdmin } = usePortalRole()
-  const activeTab: SettingsTabId = tabFromSearch ?? 'profile'
+  const requestedTab: SettingsTabId = tabFromSearch ?? 'profile'
+  const activeTab: SettingsTabId =
+    !isAdmin && ADMIN_ONLY_TABS.has(requestedTab) ? 'profile' : requestedTab
 
   function handleSelectTab(tabId: SettingsTabId) {
-    if (
-      (tabId === 'api-keys' || tabId === 'webhooks') &&
-      !isAdmin
-    ) {
+    if (ADMIN_ONLY_TABS.has(tabId) && !isAdmin) {
       return
     }
     void navigate({

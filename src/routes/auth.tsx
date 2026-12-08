@@ -7,7 +7,7 @@ function resolveAuthHeading(pathname: string) {
   if (pathname === '/signup') {
     return {
       title: 'Create account',
-      subtitle: 'Set up your account',
+      subtitle: 'Set up your merchant account',
     }
   }
   if (pathname === '/verify-email') {
@@ -37,18 +37,18 @@ function resolveAuthHeading(pathname: string) {
   if (pathname === '/forgot-payout-pin') {
     return {
       title: 'Forgot payout PIN',
-      subtitle: 'We’ll email a reset link to your admin address',
+      subtitle: 'We’ll email a reset link to your admin email address',
     }
   }
   if (pathname === '/reset-payout-pin') {
     return {
       title: 'Reset payout PIN',
-      subtitle: 'Choose a new 4-digit PIN for your merchant',
+      subtitle: 'Choose a new 4-digit PIN for your account',
     }
   }
   return {
     title: 'Sign in',
-    subtitle: 'Login to your account',
+    subtitle: 'Sign in to your account',
   }
 }
 

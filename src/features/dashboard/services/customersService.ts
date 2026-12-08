@@ -1,6 +1,14 @@
 import { AxiosError } from 'axios'
 import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { getAuthToken } from '../../auth/services/authSession.ts'
+import {
+  getPortalAuthHeaders,
+  type PortalRequestHeaderOptions,
+} from '../../../api/portalAuthHeaders.ts'
+import {
+  getStableIdempotencyKey,
+  releaseIdempotencyKey,
+} from '../../../utils/idempotency.ts'
 import type { PortalEnvironment } from '../../../types/portalEnvironment.ts'
 import {
   createCustomerPayloadSchema,
@@ -65,13 +73,25 @@ export async function listCustomers(params: {
   }
 }
 
-export async function createCustomer(payload: CreateCustomerPayload) {
+export async function createCustomer(
+  payload: CreateCustomerPayload,
+  options: PortalRequestHeaderOptions = {},
+) {
   try {
     const validatedPayload = createCustomerPayloadSchema.parse(payload)
+    const idempotencyKey = getStableIdempotencyKey(
+      'me/customers',
+      validatedPayload,
+    )
     const response = await axiosInstance.post('me/customers', validatedPayload, {
-      headers: getAuthHeader(),
+      headers: getPortalAuthHeaders({
+        ...options,
+        idempotencyKey,
+      }),
     })
-    return customerItemSchema.parse(response.data)
+    const created = customerItemSchema.parse(response.data)
+    releaseIdempotencyKey('me/customers', validatedPayload)
+    return created
   } catch (error) {
     throw new Error(getCustomersApiErrorMessage(error))
   }

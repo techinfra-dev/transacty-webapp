@@ -24,6 +24,7 @@ type TransactionsTableSectionProps = {
   onPreviousPage: () => void
   onNextPage: () => void
   isLiveEnvironment: boolean
+  scanNotice?: string | null
 }
 
 function emptyMessageForStatusTab(tab: TransactionStatusTabId) {
@@ -51,6 +52,7 @@ export function TransactionsTableSection({
   onPreviousPage,
   onNextPage,
   isLiveEnvironment,
+  scanNotice = null,
 }: TransactionsTableSectionProps) {
   const serverTotal = transactionsQuery.data?.total ?? 0
   const emptyLive =
@@ -70,6 +72,15 @@ export function TransactionsTableSection({
         activeId={statusTab}
         onChange={onStatusTabChange}
       />
+
+      {scanNotice ? (
+        <p
+          role="status"
+          className="border-b border-(--dash-hairline) bg-(--dash-surface-2) px-4 py-2 [font-family:var(--font-body)] text-xs text-(--dash-muted)"
+        >
+          {scanNotice}
+        </p>
+      ) : null}
 
       <div
         key={statusTab}

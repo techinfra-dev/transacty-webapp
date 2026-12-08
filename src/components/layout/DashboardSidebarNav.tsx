@@ -3,6 +3,7 @@ import { Button } from '../ui/Button.tsx'
 import type { PortalEnvironment } from '../../types/portalEnvironment.ts'
 import { useBrandLogoPath } from '../../theme/useBrandLogo.ts'
 import { usePortalRole } from '../../hooks/usePortalRole.ts'
+import { CUSTOMERS_PAGE_ENABLED } from '../../features/dashboard/utils/customerVisibility.ts'
 import { LogoutIcon, SidebarItemIcon } from './SidebarItemIcon.tsx'
 
 export interface DashboardNavItem {
@@ -202,9 +203,10 @@ export function DashboardSidebarNav({
       ...section,
       items: section.items.filter(
         (item) =>
-          canWriteMoney ||
-          (item.to !== '/dashboard/payouts' &&
-            item.to !== '/dashboard/payout-approvals'),
+          (CUSTOMERS_PAGE_ENABLED || item.to !== '/dashboard/customers') &&
+          (canWriteMoney ||
+            (item.to !== '/dashboard/payouts' &&
+              item.to !== '/dashboard/payout-approvals')),
       ),
     }))
     .filter((section) => section.items.length > 0)

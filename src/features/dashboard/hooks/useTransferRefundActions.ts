@@ -59,6 +59,9 @@ export function useTransferRefundActions() {
 
   function handleTransferSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (createTransferMutation.isPending) {
+      return
+    }
     if (portalEnvironment === 'live') {
       setLiveMoneyConfirm('transfer')
       return
@@ -67,11 +70,14 @@ export function useTransferRefundActions() {
   }
 
   async function executeTransfer() {
+    if (createTransferMutation.isPending) {
+      return
+    }
     setLiveMoneyConfirm(null)
     try {
       await createTransferMutation.mutateAsync({
         customerWalletId: transferCustomerWalletId.trim(),
-        amount: transferAmount.trim(),
+        amount: transferAmount.trim().replace(/,/g, ''),
         direction: transferDirection,
         reason:
           transferReason.trim().length > 0 ? transferReason.trim() : undefined,
@@ -88,6 +94,9 @@ export function useTransferRefundActions() {
 
   function handleRefundSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (createRefundMutation.isPending) {
+      return
+    }
     if (portalEnvironment === 'live') {
       setLiveMoneyConfirm('refund')
       return
@@ -96,11 +105,14 @@ export function useTransferRefundActions() {
   }
 
   async function executeRefund() {
+    if (createRefundMutation.isPending) {
+      return
+    }
     setLiveMoneyConfirm(null)
     try {
       await createRefundMutation.mutateAsync({
         customerWalletId: refundCustomerWalletId.trim(),
-        amount: refundAmount.trim(),
+        amount: refundAmount.trim().replace(/,/g, ''),
         refundOfTransactionId: refundOfTransactionId.trim(),
         reason: refundReason.trim().length > 0 ? refundReason.trim() : undefined,
       })

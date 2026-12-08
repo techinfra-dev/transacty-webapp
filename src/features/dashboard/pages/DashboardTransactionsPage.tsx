@@ -77,6 +77,7 @@ export function DashboardTransactionsPage() {
         onPreviousPage={() => tx.setCurrentPage((previousPage) => previousPage - 1)}
         onNextPage={() => tx.setCurrentPage((previousPage) => previousPage + 1)}
         isLiveEnvironment={portalEnvironment === 'live'}
+        scanNotice={tx.scanTruncationNotice}
       />
     </section>
   )

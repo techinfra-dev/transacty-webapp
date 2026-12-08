@@ -1,14 +1,24 @@
-import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
+import {
+  createRoute,
+  lazyRouteComponent,
+  redirect,
+} from '@tanstack/react-router'
 import {
   isCustomerDetailTabId,
   normalizeCustomerDetailTab,
   type CustomerDetailTabId,
 } from '../features/dashboard/components/customers/customerDetailTabs.ts'
+import { CUSTOMERS_PAGE_ENABLED } from '../features/dashboard/utils/customerVisibility.ts'
 import { Route as dashboardRoute } from './dashboard.tsx'
 
 export const Route = createRoute({
   getParentRoute: () => dashboardRoute,
   path: '/customers/$customerId',
+  beforeLoad: () => {
+    if (!CUSTOMERS_PAGE_ENABLED) {
+      throw redirect({ to: '/dashboard' })
+    }
+  },
   validateSearch: (
     search: Record<string, unknown>,
   ): { tab?: CustomerDetailTabId } => {

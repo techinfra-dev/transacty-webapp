@@ -138,45 +138,56 @@ export function DashboardLayout() {
     return unsubscribe
   }, [])
 
+  const hasProfileData = Boolean(profileQuery.data)
+  const profileMfaEnabled = profileQuery.data?.mfaEnabled
+  const profilePayoutPinConfigured = profileQuery.data?.payoutPinConfigured
+  const profilePayoutPinSetupRequired = profileQuery.data?.payoutPinSetupRequired
+  const profileRole = profileQuery.data?.role
+  const profileMerchantSlug = profileQuery.data?.merchantSlug
+  const profileKycStatus = profileQuery.data?.kycStatus
+
   useEffect(() => {
-    const profile = profileQuery.data
-    if (!profile) {
+    if (!hasProfileData) {
       return
     }
     const user = getAuthUser()
     if (!user) {
       return
     }
-    if (profile.mfaEnabled && (!user.mfaEnabled || user.mfaSetupRequired)) {
+    if (profileMfaEnabled && (!user.mfaEnabled || user.mfaSetupRequired)) {
       markMfaEnrolledInSession()
     }
     if (
-      profile.payoutPinConfigured &&
+      profilePayoutPinConfigured &&
       (!user.payoutPinConfigured || user.payoutPinSetupRequired)
     ) {
       markPayoutPinConfiguredInSession()
     } else if (
-      typeof profile.payoutPinSetupRequired === 'boolean' &&
-      profile.payoutPinSetupRequired !== user.payoutPinSetupRequired
+      typeof profilePayoutPinSetupRequired === 'boolean' &&
+      profilePayoutPinSetupRequired !== user.payoutPinSetupRequired
     ) {
       updateAuthSessionUser({
-        payoutPinSetupRequired: profile.payoutPinSetupRequired,
-        payoutPinConfigured: profile.payoutPinConfigured,
+        payoutPinSetupRequired: profilePayoutPinSetupRequired,
+        payoutPinConfigured: profilePayoutPinConfigured,
       })
     }
     // Role can change server-side; stale roles would leave money UI visible.
-    if (profile.role !== user.role || profile.merchantSlug !== user.merchantSlug) {
+    if (
+      profileRole !== undefined &&
+      (profileRole !== user.role || profileMerchantSlug !== user.merchantSlug)
+    ) {
       updateAuthSessionUser({
-        role: profile.role,
-        merchantSlug: profile.merchantSlug,
+        role: profileRole,
+        merchantSlug: profileMerchantSlug,
       })
     }
   }, [
-    profileQuery.data?.mfaEnabled,
-    profileQuery.data?.payoutPinConfigured,
-    profileQuery.data?.payoutPinSetupRequired,
-    profileQuery.data?.role,
-    profileQuery.data?.merchantSlug,
+    hasProfileData,
+    profileMfaEnabled,
+    profilePayoutPinConfigured,
+    profilePayoutPinSetupRequired,
+    profileRole,
+    profileMerchantSlug,
   ])
 
   useEffect(() => {
@@ -203,7 +214,7 @@ export function DashboardLayout() {
     document.body.style.overflow = 'hidden'
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        closeMobileNav()
+        setIsMobileNavClosing(true)
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -221,10 +232,10 @@ export function DashboardLayout() {
     if (!authUser?.merchantId) {
       return
     }
-    if (profileQuery.isPending || profileQuery.isError || !profileQuery.data) {
+    if (profileQuery.isPending || profileQuery.isError || !hasProfileData) {
       return
     }
-    if (profileQuery.data.kycStatus === 'verified') {
+    if (profileKycStatus === 'verified') {
       return
     }
     if (portalEnvironment !== 'live') {
@@ -238,7 +249,8 @@ export function DashboardLayout() {
     authUser?.merchantId,
     profileQuery.isPending,
     profileQuery.isError,
-    profileQuery.data?.kycStatus,
+    hasProfileData,
+    profileKycStatus,
     portalEnvironment,
     queryClient,
     setPortalEnvironment,
@@ -281,6 +293,7 @@ export function DashboardLayout() {
       // Any other failure: clear locally so the user is not stuck signed in.
     }
     clearAuthSession()
+    queryClient.clear()
     // Store is module-level and survives the route change, so a later sign-in
     // in this tab would otherwise land straight back on the notice.
     useMerchantSuspendedStore.getState().clearSuspended()

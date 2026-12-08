@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentProps } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button } from '../../../../components/ui/Button.tsx'
@@ -236,6 +237,7 @@ function SetupCard({
 
 export function SecuritySettingsContent() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { isAdmin, mfaSetupRequired } = usePortalRole()
   const [setupData, setSetupData] = useState<MfaSetupResponse | null>(null)
   const [setupError, setSetupError] = useState<string | null>(null)
@@ -358,6 +360,7 @@ export function SecuritySettingsContent() {
     try {
       await revokeSessionsMutation.mutateAsync({ password: revokePassword })
       clearAuthSession()
+      queryClient.clear()
       setIsRevokeSessionsOpen(false)
       setRevokePassword('')
       await navigate({ to: '/login' })
@@ -580,7 +583,7 @@ export function SecuritySettingsContent() {
               type="submit"
               form="settings-disable-mfa-form"
               className="settings-btn settings-btn--primary"
-              disabled={isDisableBusy || disableCode.length !== 6}
+              disabled={isDisableBusy || disablePassword.length === 0 || disableCode.length !== 6}
             >
               {isDisableBusy ? 'Disabling…' : 'Disable MFA'}
             </button>

@@ -9,6 +9,8 @@ import { router } from './router.ts'
 
 applyColorScheme(readStoredColorScheme())
 
+const queryClient = new QueryClient()
+
 registerPortalSecurityInterceptor({
   // Keep MFA enrollment optional in the UI — do not trap navigation on Security.
   onMfaSetupRequired: () => {},
@@ -28,13 +30,12 @@ registerPortalSecurityInterceptor({
     })
   },
   onSessionExpired: () => {
+    queryClient.clear()
     void router.navigate({ to: '/login' })
   },
   // The notice renders over the dashboard shell; no navigation needed.
   onMerchantSuspended: () => {},
 })
-
-const queryClient = new QueryClient()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

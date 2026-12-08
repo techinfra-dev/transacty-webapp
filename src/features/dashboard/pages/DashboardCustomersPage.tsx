@@ -53,6 +53,9 @@ export function DashboardCustomersPage() {
         : 'No customers in this environment yet.'
 
   async function handleCreateCustomer() {
+    if (createCustomerMutation.isPending) {
+      return
+    }
     setCreateError(null)
     const normalizedLabel = newCustomerLabel.trim()
     if (!normalizedLabel) {
@@ -77,7 +80,13 @@ export function DashboardCustomersPage() {
 
   return (
     <section className="customers-page app-page-enter flex h-full min-h-0 flex-col gap-3">
-      <CustomersPageHeader onCreate={() => setIsCreateDialogOpen(true)} />
+      <CustomersPageHeader
+        onCreate={() => {
+          setCreateError(null)
+          setIsCreateLabelMissing(false)
+          setIsCreateDialogOpen(true)
+        }}
+      />
 
       <CustomersStatsStrip
         total={page.statusCounts.total}
