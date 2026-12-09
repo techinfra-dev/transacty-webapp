@@ -5820,6 +5820,9 @@ button.dashboard-wallet-tab {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* The payout form is tall; render it 5% smaller so the quote and the
+     controls under the amount fit on screen. */
+  zoom: 0.95;
 }
 
 .payout-back-link {
@@ -11023,4 +11026,291 @@ button.dashboard-wallet-tab {
   line-height: 1.5;
   text-align: center;
   color: #dc2626;
+}
+
+/* ---- Kenya M-Pesa collect status ---- */
+.ke-collect {
+  --ke-tone: var(--dash-warning);
+  --ke-tone-soft: var(--dash-warning-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--font-body);
+}
+
+.ke-collect[data-phase='paid'] {
+  --ke-tone: var(--dash-success);
+  --ke-tone-soft: var(--dash-success-soft);
+}
+
+.ke-collect[data-phase='failed'] {
+  --ke-tone: var(--dash-danger);
+  --ke-tone-soft: var(--dash-danger-soft);
+}
+
+.ke-collect-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ke-collect-orb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--ke-tone);
+  background: var(--ke-tone-soft);
+}
+
+.ke-collect[data-phase='waiting'] .ke-collect-orb::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 1.5px solid var(--ke-tone);
+  opacity: 0;
+  animation: ke-collect-ring 2.4s ease-out infinite;
+}
+
+@keyframes ke-collect-ring {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.ke-collect-hero-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ke-collect-heading {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dash-fg);
+}
+
+.ke-collect-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--dash-fg-muted);
+}
+
+.ke-collect-pill {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ke-tone);
+  background: var(--ke-tone-soft);
+  white-space: nowrap;
+}
+
+.ke-collect-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ke-collect-step {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--dash-fg-subtle);
+}
+
+.ke-collect-step-dot {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--dash-border);
+  overflow: hidden;
+}
+
+.ke-collect-step[data-state='done'] {
+  color: var(--dash-fg-muted);
+}
+
+.ke-collect-step[data-state='done'] .ke-collect-step-dot {
+  background: var(--ke-tone);
+}
+
+.ke-collect-step[data-state='active'] {
+  color: var(--dash-fg);
+  font-weight: 500;
+}
+
+.ke-collect-step[data-state='active'] .ke-collect-step-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--ke-tone);
+  animation: ke-collect-sweep 1.8s ease-in-out infinite;
+}
+
+@keyframes ke-collect-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.ke-collect-step[data-state='failed'] {
+  color: var(--dash-danger);
+}
+
+.ke-collect-step[data-state='failed'] .ke-collect-step-dot {
+  background: var(--dash-danger);
+}
+
+.ke-collect-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--dash-surface-2);
+  font-size: 13px;
+  color: var(--dash-fg);
+}
+
+.ke-collect-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  margin: 0;
+  border: 1px solid var(--dash-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ke-collect-details > div {
+  min-width: 0;
+  padding: 10px 14px;
+}
+
+.ke-collect-details > div + div {
+  border-left: 1px solid var(--dash-border);
+}
+
+.ke-collect-details dt {
+  font-size: 11.5px;
+  color: var(--dash-fg-subtle);
+}
+
+.ke-collect-details dd {
+  margin: 3px 0 0;
+  color: var(--dash-fg);
+}
+
+.ke-collect-amount {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ke-collect-amount small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--dash-fg-muted);
+}
+
+.ke-collect-ref {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12.5px;
+}
+
+.ke-collect-ref > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ke-collect-copy,
+.ke-collect-link {
+  flex: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-weight: 500;
+  color: var(--dash-fg-muted);
+}
+
+.ke-collect-copy {
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.ke-collect-copy:hover {
+  color: var(--dash-fg);
+  background: var(--dash-surface-2);
+}
+
+.ke-collect-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ke-collect-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--dash-fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.ke-collect-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dash-success);
+  opacity: 0.45;
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.ke-collect-live[data-fetching='true'] i {
+  opacity: 1;
+  transform: scale(1.25);
+}
+
+.ke-collect-link {
+  font-size: 13px;
+  padding: 0;
+}
+
+.ke-collect-link:hover {
+  color: var(--dash-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ke-collect-orb::after,
+  .ke-collect-step-dot::after {
+    animation: none !important;
+  }
 }

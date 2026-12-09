@@ -520,3 +520,25 @@ export function formatTransactionFeeStatusLabel(status?: TransactionFeeStatus) {
   }
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
+
+/**
+ * Kenya KES → stablecoin payouts debit KES but settle in USDT/USDC. The
+ * settled figure is what reached the recipient after the network fee
+ * (metadata.destinationAmountNet), in metadata.destinationCurrency.
+ */
+export function getKeStablecoinPayoutSettlement(
+  transaction: TransactionLike,
+): { value: string; currency: string } | null {
+  if (transaction.rail?.trim().toLowerCase() !== 'kenya') return null
+  const metadata = asRecord((transaction as Record<string, unknown>).metadata)
+  if (readString(metadata?.payoutRail)?.toLowerCase() !== 'stablecoin') {
+    return null
+  }
+  const currency = readString(metadata?.destinationCurrency)?.toUpperCase()
+  const value =
+    readString(metadata?.destinationAmountNet) ??
+    readString(metadata?.destinationAmountActual)
+  const amount = readNumber(value)
+  if (!currency || amount == null) return null
+  return { value: amount.toFixed(2), currency }
+}

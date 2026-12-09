@@ -14,6 +14,7 @@ import type {
 import { RefundTransactionDialog } from './RefundTransactionDialog.tsx'
 import { TransactionMethodTag } from './TransactionMethodTag.tsx'
 import {
+  getKeStablecoinPayoutSettlement,
   getTransactionAmountDisplay,
   getTransactionFeeColumnDisplay,
   getTransactionHeaderAmountDisplay,
@@ -281,6 +282,7 @@ function TransactionDetailBody({
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const amounts = getTransactionAmountDisplay(detail)
   const headerAmount = getTransactionHeaderAmountDisplay(detail)
+  const keStablecoinSettlement = getKeStablecoinPayoutSettlement(detail)
   const feeColumn = getTransactionFeeColumnDisplay(detail)
   const balanceImpact = getBalanceImpactDisplay(detail)
   const created = formatTransactionDateParts(detail.createdAt)
@@ -365,6 +367,16 @@ function TransactionDetailBody({
           <TxDetailRow label="Settled amount" mono dim>
             {detail.status === 'pending' ? (
               '—'
+            ) : keStablecoinSettlement ? (
+              <span>
+                {keStablecoinSettlement.currency}{' '}
+                <span className="tabular-nums">
+                  {Number(keStablecoinSettlement.value).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              </span>
             ) : (
               <FormattedMoney
                 currency={amounts.settlementCurrency}

@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../../components/ui/Button.tsx'
 import { Dialog } from '../../../components/ui/Dialog.tsx'
 import { Input } from '../../../components/ui/Input.tsx'
-import { LoadingSpinner } from '../../../components/ui/LoadingSpinner.tsx'
 import { useTransactionDetailModalStore } from '../../../store/transactionDetailModalStore.ts'
 import {
   useCreateKeCollectMutation,
@@ -32,68 +31,190 @@ function instructionText(created: KeCollectInstance) {
   )
 }
 
-function CollectStatusPanel({ created }: { created: KeCollectInstance }) {
+type CollectPhase = 'waiting' | 'paid' | 'failed'
+
+function humanizeStatus(status: string) {
+  const text = status.replace(/[_-]+/g, ' ').trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Pending'
+}
+
+function formatKes(amount: string | number | null | undefined) {
+  const value = Number(amount)
+  if (amount == null || !Number.isFinite(value)) return '—'
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+function useSecondsSince(timestamp: number, active: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!active) return
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [active])
+  return timestamp ? Math.max(0, Math.floor((now - timestamp) / 1000)) : 0
+}
+
+const COLLECT_STEPS = ['Prompt sent', 'Payer approves', 'Wallet credited']
+
+function CollectStatusPanel({
+  created,
+  phone,
+}: {
+  created: KeCollectInstance
+  phone: string
+}) {
   const openTransactionDetail = useTransactionDetailModalStore(
     (state) => state.openTransactionDetail,
   )
+  const [copied, setCopied] = useState(false)
   const transactionId = created.transactionId ?? created.id ?? ''
   const collectQuery = useKeCollectQuery(transactionId, Boolean(transactionId))
   const latest = collectQuery.data ?? created
   const status = latest.status?.trim().toLowerCase() || 'pending'
   const settled = (latest as { settled?: boolean }).settled === true
-  const isPaid = status === 'credited' || status === 'settled' || settled
-  const isFailed = status === 'failed' || status === 'expired'
+  const isPaid =
+    status === 'credited' ||
+    status === 'settled' ||
+    status === 'success' ||
+    settled
+  const isFailed =
+    status === 'failed' ||
+    status === 'expired' ||
+    status === 'cancelled' ||
+    status === 'canceled'
+  const phase: CollectPhase = isPaid ? 'paid' : isFailed ? 'failed' : 'waiting'
   const instructions = instructionText(latest)
+  const reference = latest.reference || latest.merchantReference || ''
+  const secondsAgo = useSecondsSince(
+    collectQuery.dataUpdatedAt,
+    phase === 'waiting',
+  )
+  // Step index reached: 0 = prompt sent, 2 = credited.
+  const reached = phase === 'paid' ? 2 : 1
+
+  const heading =
+    phase === 'paid'
+      ? 'Payment received'
+      : phase === 'failed'
+        ? 'Collect did not complete'
+        : 'Waiting for the payer'
+  const subtext =
+    phase === 'paid'
+      ? 'The KES wallet has been credited.'
+      : phase === 'failed'
+        ? 'The payer did not approve in time or the prompt failed. You can create another collect.'
+        : `An M-Pesa prompt was sent${phone ? ` to ${phone}` : ''}. It updates here once they approve.`
+
+  async function copyReference() {
+    if (!reference) return
+    try {
+      await navigator.clipboard.writeText(reference)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Clipboard can be blocked; the reference stays selectable.
+    }
+  }
 
   return (
-    <div className="space-y-4">
-      <p className="[font-family:var(--font-body)] text-sm text-(--dash-fg-muted)">
-        Status is{' '}
-        <span className="capitalize text-(--dash-fg)">{status}</span>
-        {isPaid
-          ? '. Payment received — the KES wallet has been credited.'
-          : isFailed
-            ? '. This collect did not complete.'
-            : '. Ask the payer to approve the M-Pesa prompt. Money credits after they pay.'}
-      </p>
-
-      {instructions ? (
-        <p className="rounded-lg border border-(--dash-border) bg-(--dash-surface-2) p-3 [font-family:var(--font-body)] text-sm text-(--dash-fg)">
-          {instructions}
-        </p>
-      ) : null}
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div>
-          <p className="settings-hint">Amount</p>
-          <p className="text-sm text-(--dash-fg)">
-            {latest.amount ?? '—'}{' '}
-            {latest.currency?.toUpperCase() || KENYA_PAYOUT_CURRENCY}
-          </p>
+    <div className="ke-collect" data-phase={phase}>
+      <div className="ke-collect-hero">
+        <span className="ke-collect-orb" aria-hidden>
+          {phase === 'paid' ? (
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : phase === 'failed' ? (
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <rect x="7" y="3" width="10" height="18" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M11 17.5h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          )}
+        </span>
+        <div className="ke-collect-hero-text">
+          <p className="ke-collect-heading">{heading}</p>
+          <p className="ke-collect-sub">{subtext}</p>
         </div>
-        <div>
-          <p className="settings-hint">Reference</p>
-          <p className="text-sm text-(--dash-fg)">
-            {latest.reference || latest.merchantReference || '—'}
-          </p>
-        </div>
+        <span className="ke-collect-pill">{humanizeStatus(status)}</span>
       </div>
 
-      {collectQuery.isFetching ? (
-        <div className="flex items-center gap-2 text-sm text-(--dash-fg-muted)">
-          <LoadingSpinner label="Refreshing collect status…" />
-        </div>
-      ) : null}
+      <ol className="ke-collect-steps" aria-label="Collect progress">
+        {COLLECT_STEPS.map((label, index) => {
+          const state =
+            phase === 'failed' && index === 1
+              ? 'failed'
+              : index < reached || (phase === 'paid' && index === reached)
+                ? 'done'
+                : index === reached && phase === 'waiting'
+                  ? 'active'
+                  : 'todo'
+          return (
+            <li key={label} className="ke-collect-step" data-state={state}>
+              <span className="ke-collect-step-dot" aria-hidden />
+              <span>{label}</span>
+            </li>
+          )
+        })}
+      </ol>
 
-      {transactionId ? (
-        <Button
-          type="button"
-          className="dash-btn-primary"
-          onClick={() => openTransactionDetail(transactionId)}
-        >
-          View transaction
-        </Button>
-      ) : null}
+      {instructions ? <p className="ke-collect-note">{instructions}</p> : null}
+
+      <dl className="ke-collect-details">
+        <div>
+          <dt>Amount</dt>
+          <dd className="ke-collect-amount">
+            {formatKes(latest.amount)}{' '}
+            <small>{latest.currency?.toUpperCase() || KENYA_PAYOUT_CURRENCY}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Reference</dt>
+          <dd className="ke-collect-ref">
+            <span title={reference}>{reference || '—'}</span>
+            {reference ? (
+              <button
+                type="button"
+                className="ke-collect-copy"
+                onClick={() => void copyReference()}
+              >
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            ) : null}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="ke-collect-foot">
+        {phase === 'waiting' ? (
+          <span
+            className="ke-collect-live"
+            data-fetching={collectQuery.isFetching ? 'true' : 'false'}
+            aria-live="off"
+          >
+            <i aria-hidden />
+            Checking automatically
+            {collectQuery.dataUpdatedAt ? ` · updated ${secondsAgo}s ago` : ''}
+          </span>
+        ) : (
+          <span />
+        )}
+        {transactionId ? (
+          <button
+            type="button"
+            className="ke-collect-link"
+            onClick={() => openTransactionDetail(transactionId)}
+          >
+            View transaction →
+          </button>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -179,7 +300,7 @@ export function KenyaMpesaCollectDialog({
       title={created ? 'M-Pesa collect created' : 'Kenya M-Pesa collect'}
       description={
         created
-          ? 'Ask the payer to approve the M-Pesa prompt. Settlement credits the KES wallet after payment.'
+          ? 'Live status of this M-Pesa request.'
           : `Create a live M-Pesa collect. ${amountHint}`
       }
       maxWidthClassName="max-w-lg"
@@ -194,7 +315,18 @@ export function KenyaMpesaCollectDialog({
               onClick={() => void handleCreate()}
               disabled={createMutation.isPending}
             >
-              {createMutation.isPending ? 'Creating…' : 'Create collect'}
+              <span className="relative inline-grid place-items-center">
+                <span className={createMutation.isPending ? 'invisible' : undefined}>
+                  Create collect
+                </span>
+                {createMutation.isPending ? (
+                  <span
+                    className="absolute h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current"
+                    role="status"
+                    aria-label="Creating collect"
+                  />
+                ) : null}
+              </span>
             </Button>
           ) : (
             <Button
@@ -208,7 +340,7 @@ export function KenyaMpesaCollectDialog({
       }
     >
       {created ? (
-        <CollectStatusPanel created={created} />
+        <CollectStatusPanel created={created} phone={accountNumber} />
       ) : (
         <div className="space-y-3">
           {error ? (
