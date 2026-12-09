@@ -30,6 +30,18 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       rollupOptions: {
+        onwarn(warning, defaultHandler) {
+          // Zod 4.6 ships `@__PURE__` comments in places Rollup cannot use and
+          // warns about each one. Harmless (Rollup just drops the comment), so
+          // hide only that warning, only for zod.
+          if (
+            warning.code === 'INVALID_ANNOTATION' &&
+            warning.id?.includes('node_modules/zod/')
+          ) {
+            return
+          }
+          defaultHandler(warning)
+        },
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return
