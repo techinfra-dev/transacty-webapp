@@ -10,6 +10,8 @@ import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
 import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas.ts'
 import type { KeStablecoinQuote } from '../../services/keStablecoinPayoutSchemas.ts'
 import { KesBeneficiaryFields } from './KesBeneficiaryFields.tsx'
+import { KesStablecoinQuoteCard } from './KesStablecoinQuoteCard.tsx'
+import type { KeStablecoinCurrency } from '../../services/keStablecoinPayoutSchemas.ts'
 import { VnBeneficiaryFields } from './VnBeneficiaryFields.tsx'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
 import { useKePayoutFeeQuoteQuery } from '../../hooks/useKePayoutMutations.ts'
@@ -310,6 +312,26 @@ export function PayoutFormSteps({
               {amountFootnote ? (
                 <p className="payout-field-hint mt-3">{amountFootnote}</p>
               ) : null}
+              {payoutRail === 'kes' && kePayload.channel === 'stablecoin' ? (
+                <div className="mt-4">
+                  <KesStablecoinQuoteCard
+                    amount={kePayload.amount}
+                    currency={kePayload.stablecoinCurrency}
+                    onCurrencyChange={(coin: KeStablecoinCurrency) =>
+                      setKePayload((previousPayload) => ({
+                        ...previousPayload,
+                        stablecoinCurrency: coin,
+                      }))
+                    }
+                    canQuote={
+                      Number(kePayload.amount) >= effectiveMinimumAmount &&
+                      (effectiveMaximumAmount === undefined ||
+                        Number(kePayload.amount) <= effectiveMaximumAmount)
+                    }
+                    setStablecoinQuote={setStablecoinQuote}
+                  />
+                </div>
+              ) : null}
               {payoutRail === 'kes' && keFeeQuoteQuery.data?.feeAmount ? (
                 <p className="payout-field-hint mt-2">
                   Estimated fee{' '}
@@ -348,7 +370,6 @@ export function PayoutFormSteps({
               nuvionPayload={nuvionPayload}
               setNuvionPayload={setNuvionPayload}
               nuvionEntityApproved={nuvionEntityApproved}
-              stablecoinQuote={stablecoinQuote}
               setStablecoinQuote={setStablecoinQuote}
             />
           ) : payoutRail === 'vnd' ? (

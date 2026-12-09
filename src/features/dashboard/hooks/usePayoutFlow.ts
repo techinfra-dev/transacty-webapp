@@ -885,7 +885,7 @@ export function usePayoutFlow() {
       }
       if (kePayload.channel === 'stablecoin') {
         if (!stablecoinQuote?.quoteId) {
-          return 'Get a quote before continuing.'
+          return 'Waiting for the latest rate. Try again in a moment.'
         }
         if (!kePayload.recipientAddress.trim()) {
           return 'Enter the destination wallet address.'

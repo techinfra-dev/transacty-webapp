@@ -1,18 +1,14 @@
-import { Button } from '../../../../components/ui/Button.tsx'
 import { DropdownSelect } from '../../../../components/ui/DropdownSelect.tsx'
 import { Input } from '../../../../components/ui/Input.tsx'
-import { useCreateKeStablecoinQuoteMutation } from '../../hooks/useKeStablecoinPayoutMutations.ts'
 import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
 import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas.ts'
 import type { KeStablecoinQuote } from '../../services/keStablecoinPayoutSchemas.ts'
 import {
   defaultChainForStablecoin,
-  type KeStablecoinCurrency,
 } from '../../services/keStablecoinPayoutSchemas.ts'
 import { normalizeKenyaMsisdn } from '../../utils/kenyaMarket.ts'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
-import { formatPayoutMoney } from './payoutFormatters.ts'
-import { merchantTimeZoneOption } from '../../../../utils/merchantDateFormat.ts'
+import { KesStablecoinQuoteCard } from './KesStablecoinQuoteCard.tsx'
 
 interface KesBeneficiaryFieldsProps {
   kePayload: KePayoutFormPayload
@@ -20,14 +16,8 @@ interface KesBeneficiaryFieldsProps {
   nuvionPayload: NuvionPayoutFormPayload
   setNuvionPayload: React.Dispatch<React.SetStateAction<NuvionPayoutFormPayload>>
   nuvionEntityApproved: boolean
-  stablecoinQuote: KeStablecoinQuote | null
   setStablecoinQuote: React.Dispatch<React.SetStateAction<KeStablecoinQuote | null>>
 }
-
-const stablecoinOptions = [
-  { label: 'USDT', value: 'USDT' },
-  { label: 'USDC', value: 'USDC' },
-] as const
 
 const chainOptions = [
   { label: 'Default for currency', value: '' },
@@ -41,24 +31,8 @@ export function KesBeneficiaryFields({
   nuvionPayload,
   setNuvionPayload,
   nuvionEntityApproved,
-  stablecoinQuote,
   setStablecoinQuote,
 }: KesBeneficiaryFieldsProps) {
-  const quoteMutation = useCreateKeStablecoinQuoteMutation()
-
-  async function handleGetQuote() {
-    setStablecoinQuote(null)
-    try {
-      const quote = await quoteMutation.mutateAsync({
-        amount: kePayload.amount.trim(),
-        currency: kePayload.stablecoinCurrency,
-      })
-      setStablecoinQuote(quote)
-    } catch {
-      // Surfaced via mutation error.
-    }
-  }
-
   return (
     <div className="space-y-4">
       {/*
@@ -95,28 +69,20 @@ export function KesBeneficiaryFields({
             Stablecoin destination
           </h2>
           <p className="payout-panel-section-desc sm:col-span-2">
-            Get a quote for the KES → stablecoin rate, then enter the wallet
-            that should receive the funds.
+            Enter the {kePayload.stablecoinCurrency} wallet that should receive the
+            funds. The rate refreshes automatically.
           </p>
 
-          <label className="payout-field">
-            <span className="payout-field-label">Stablecoin</span>
-            <DropdownSelect
-              ariaLabel="Select stablecoin"
-              options={[...stablecoinOptions]}
-              value={kePayload.stablecoinCurrency}
-              onChange={(value) => {
-                setStablecoinQuote(null)
-                setKePayload((previous) => ({
-                  ...previous,
-                  stablecoinCurrency: value as KeStablecoinCurrency,
-                }))
-              }}
-              className="payout-field-select w-full"
+          <div className="sm:col-span-2">
+            <KesStablecoinQuoteCard
+              variant="compact"
+              amount={kePayload.amount}
+              currency={kePayload.stablecoinCurrency}
+              setStablecoinQuote={setStablecoinQuote}
             />
-          </label>
+          </div>
 
-          <label className="payout-field">
+          <label className="payout-field sm:col-span-2">
             <span className="payout-field-label">Chain (optional)</span>
             <DropdownSelect
               ariaLabel="Select chain"
@@ -131,63 +97,9 @@ export function KesBeneficiaryFields({
               className="payout-field-select w-full"
             />
           </label>
-
-          <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              className="dash-btn-primary"
-              disabled={
-                quoteMutation.isPending ||
-                !/^\d+(\.\d{1,2})?$/.test(kePayload.amount.trim())
-              }
-              onClick={() => void handleGetQuote()}
-            >
-              {quoteMutation.isPending ? 'Getting quote…' : 'Get quote'}
-            </Button>
-            <p className="payout-field-hint">
-              Defaults to{' '}
-              {defaultChainForStablecoin(kePayload.stablecoinCurrency)} if chain
-              is left blank.
-            </p>
-          </div>
-
-          {quoteMutation.isError ? (
-            <p className="payout-alert payout-alert--inline sm:col-span-2">
-              {quoteMutation.error.message}
-            </p>
-          ) : null}
-
-          {stablecoinQuote ? (
-            <div className="sm:col-span-2 rounded-lg border border-(--color-accent)/35 bg-(--color-card) p-4 [font-family:var(--font-body)] text-sm text-(--color-foreground)">
-              <p>
-                <span className="text-(--color-secondary)">You send:</span>{' '}
-                {formatPayoutMoney(
-                  'KES',
-                  stablecoinQuote.sourceAmount ?? kePayload.amount,
-                )}
-              </p>
-              <p className="mt-2">
-                <span className="text-(--color-secondary)">You receive:</span>{' '}
-                {stablecoinQuote.destinationAmount
-                  ? `${stablecoinQuote.destinationAmount} ${kePayload.stablecoinCurrency}`
-                  : '—'}
-              </p>
-              <p className="mt-2">
-                <span className="text-(--color-secondary)">Rate:</span>{' '}
-                {stablecoinQuote.rate || '—'}
-              </p>
-              {stablecoinQuote.expiresAt ? (
-                <p className="mt-2 text-(--color-secondary)">
-                  Quote expires {new Date(stablecoinQuote.expiresAt).toLocaleString(undefined, merchantTimeZoneOption())}
-                  . Request a fresh quote if confirmation takes too long.
-                </p>
-              ) : (
-                <p className="mt-2 text-(--color-secondary)">
-                  Request a fresh quote if confirmation takes too long.
-                </p>
-              )}
-            </div>
-          ) : null}
+          <p className="payout-field-hint sm:col-span-2 -mt-2">
+            Leave blank to use {defaultChainForStablecoin(kePayload.stablecoinCurrency)}.
+          </p>
 
           <label className="payout-field sm:col-span-2">
             <span className="payout-field-label">Recipient address</span>

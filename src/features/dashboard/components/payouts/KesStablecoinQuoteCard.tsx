@@ -1,0 +1,268 @@
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useDebouncedValue } from '../../../../hooks/useDebouncedValue.ts'
+import { createKeStablecoinQuote } from '../../services/keStablecoinPayoutService.ts'
+import type {
+  KeStablecoinCurrency,
+  KeStablecoinQuote,
+} from '../../services/keStablecoinPayoutSchemas.ts'
+import { KENYA_PAYOUT_CURRENCY } from '../../utils/kenyaMarket.ts'
+import { formatPayoutMoney } from './payoutFormatters.ts'
+
+const QUOTE_DEBOUNCE_MS = 500
+const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/
+/** Re-quote this long before the server expiry so a submit never races it. */
+const EXPIRY_MARGIN_MS = 5_000
+const COINS: KeStablecoinCurrency[] = ['USDT', 'USDC']
+
+type KesStablecoinQuoteCardProps = {
+  amount: string
+  currency: KeStablecoinCurrency
+  onCurrencyChange?: (currency: KeStablecoinCurrency) => void
+  /** False while the amount is outside wallet limits: no quote is requested. */
+  canQuote?: boolean
+  setStablecoinQuote: (quote: KeStablecoinQuote | null) => void
+  /** `full` on the amount step (with coin picker), `compact` on later steps. */
+  variant?: 'full' | 'compact'
+}
+
+function msUntilRefresh(quote: KeStablecoinQuote | undefined) {
+  if (!quote?.expiresAt) return Infinity
+  const expiresAt = new Date(quote.expiresAt).getTime()
+  if (Number.isNaN(expiresAt)) return Infinity
+  return Math.max(0, expiresAt - Date.now() - EXPIRY_MARGIN_MS)
+}
+
+function formatCountdown(ms: number) {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
+function formatCoinAmount(value: string | undefined) {
+  if (!value) return '—'
+  const n = Number(value)
+  if (!Number.isFinite(n)) return value
+  return n.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 6,
+  })
+}
+
+function formatRate(rate: string | null | undefined) {
+  const n = Number(rate)
+  if (!rate || !Number.isFinite(n) || n <= 0) return null
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+function RefreshIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      <path d="M21 3v6h-6" />
+    </svg>
+  )
+}
+
+function ArrowDownIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 5v14M19 12l-7 7-7-7" />
+    </svg>
+  )
+}
+
+/**
+ * Live KES → stablecoin quote. Requests a quote automatically once the amount
+ * stops changing, refreshes it just before it expires, and hands the current
+ * quote to the payout flow (which needs its `quoteId` to submit).
+ */
+export function KesStablecoinQuoteCard({
+  amount,
+  currency,
+  onCurrencyChange,
+  canQuote = true,
+  setStablecoinQuote,
+  variant = 'full',
+}: KesStablecoinQuoteCardProps) {
+  const trimmedAmount = amount.trim()
+  const debouncedAmount = useDebouncedValue(trimmedAmount, QUOTE_DEBOUNCE_MS)
+  const isSettled = debouncedAmount === trimmedAmount
+  const isAmountValid =
+    AMOUNT_PATTERN.test(debouncedAmount) && Number(debouncedAmount) > 0
+  const enabled = canQuote && isAmountValid && isSettled
+
+  const quoteQuery = useQuery({
+    queryKey: ['ke-stablecoin-quote', debouncedAmount, currency],
+    queryFn: () => createKeStablecoinQuote({ amount: debouncedAmount, currency }),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: (query) => msUntilRefresh(query.state.data),
+    refetchInterval: (query) => {
+      const ms = msUntilRefresh(query.state.data)
+      return Number.isFinite(ms) ? Math.max(ms, 1_000) : false
+    },
+  })
+
+  const quote = enabled ? quoteQuery.data : undefined
+
+  // The payout flow submits with this quote's id.
+  useEffect(() => {
+    setStablecoinQuote(quote ?? null)
+  }, [quote, setStablecoinQuote])
+
+  // Ticking clock for the "rate refreshes in" countdown.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!quote?.expiresAt) return
+    const id = window.setInterval(() => setNow(Date.now()), 1_000)
+    return () => window.clearInterval(id)
+  }, [quote?.expiresAt])
+
+  const expiresAtMs = quote?.expiresAt ? new Date(quote.expiresAt).getTime() : NaN
+  const remainingMs = Number.isNaN(expiresAtMs) ? null : expiresAtMs - now
+  const isRefreshing = quoteQuery.isFetching
+  const isWaiting = canQuote && Boolean(trimmedAmount) && (!isSettled || (enabled && quoteQuery.isPending))
+  const rate = formatRate(quote?.rate)
+  const sendAmount = quote?.sourceAmount ?? debouncedAmount
+
+  const coinPicker =
+    variant === 'full' && onCurrencyChange ? (
+      <div className="kes-quote-head">
+        <span className="kes-quote-label">Recipient gets</span>
+        <div className="kes-quote-coins" role="radiogroup" aria-label="Stablecoin">
+          {COINS.map((coin) => (
+            <button
+              key={coin}
+              type="button"
+              role="radio"
+              aria-checked={currency === coin}
+              className={`kes-quote-coin ${currency === coin ? 'kes-quote-coin--active' : ''}`}
+              onClick={() => onCurrencyChange(coin)}
+            >
+              {coin}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null
+
+  let body
+  if (!canQuote || !trimmedAmount) {
+    body = (
+      <p className="kes-quote-empty">
+        Enter an amount to see how much {currency} the recipient gets.
+      </p>
+    )
+  } else if (quoteQuery.isError && enabled && !quote) {
+    body = (
+      <div className="kes-quote-error" role="alert">
+        <p>{quoteQuery.error.message || 'Unable to get a rate right now.'}</p>
+        <button
+          type="button"
+          className="kes-quote-refresh"
+          onClick={() => void quoteQuery.refetch()}
+        >
+          <RefreshIcon />
+          Try again
+        </button>
+      </div>
+    )
+  } else if (isWaiting || !quote) {
+    body = (
+      <div className="kes-quote-rows" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Getting the latest rate…</span>
+        <div className="kes-quote-row">
+          <span className="kes-quote-row-label">You send</span>
+          <span className="kes-quote-skeleton kes-quote-skeleton--sm" />
+        </div>
+        <div className="kes-quote-row">
+          <span className="kes-quote-row-label">They receive</span>
+          <span className="kes-quote-skeleton" />
+        </div>
+      </div>
+    )
+  } else {
+    body = (
+      <div className="kes-quote-rows" aria-live="polite">
+        <div className="kes-quote-row">
+          <span className="kes-quote-row-label">You send</span>
+          <span className="kes-quote-send">
+            {formatPayoutMoney(KENYA_PAYOUT_CURRENCY, sendAmount)}
+          </span>
+        </div>
+        <span className="kes-quote-arrow" aria-hidden>
+          <ArrowDownIcon />
+        </span>
+        <div className="kes-quote-row">
+          <span className="kes-quote-row-label">They receive</span>
+          <span className="kes-quote-receive">
+            {formatCoinAmount(quote.destinationAmount)}
+            <span className="kes-quote-receive-coin">{currency}</span>
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <section
+      className={`kes-quote ${variant === 'compact' ? 'kes-quote--compact' : ''}`}
+      aria-label={`KES to ${currency} quote`}
+    >
+      {coinPicker}
+      {body}
+      {quote ? (
+        <footer className="kes-quote-foot">
+          <span>
+            {rate ? (
+              <>
+                1 {currency} = <b>{rate} KES</b>
+              </>
+            ) : (
+              'Live rate'
+            )}
+          </span>
+          <span className="kes-quote-foot-right">
+            {isRefreshing ? (
+              'Updating rate…'
+            ) : remainingMs !== null ? (
+              <>Rate updates in {formatCountdown(remainingMs - EXPIRY_MARGIN_MS)}</>
+            ) : null}
+            <button
+              type="button"
+              className="kes-quote-refresh"
+              onClick={() => void quoteQuery.refetch()}
+              disabled={isRefreshing}
+              aria-label="Refresh rate"
+            >
+              <RefreshIcon />
+            </button>
+          </span>
+        </footer>
+      ) : null}
+    </section>
+  )
+}
