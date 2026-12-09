@@ -31,18 +31,21 @@ function getKeStablecoinApiErrorMessage(error: unknown) {
       code?: unknown
       merchantFacingError?: { message?: unknown }
     }
-    if (responseData.code === 'payment_unavailable') {
-      return 'Kenya stablecoin payouts are live-only. Switch the portal to Live and try again.'
-    }
-    if (responseData.code === 'market_not_enabled') {
-      return 'Enable Kenya in Settings → Markets before sending KES payouts.'
-    }
+    // Show the API's own message first (FRONTEND_KE_PORTAL §4b): it explains
+    // 400s such as a quote refused below the minimum, and 503s.
     const merchantMessage = responseData.merchantFacingError?.message
     if (typeof merchantMessage === 'string' && merchantMessage.trim()) {
       return merchantMessage.trim()
     }
     if (typeof responseData.message === 'string' && responseData.message.trim()) {
       return responseData.message.trim()
+    }
+    // Fallbacks only when the API sent no message.
+    if (responseData.code === 'payment_unavailable') {
+      return 'Kenya stablecoin payouts are live-only. Switch the portal to Live and try again.'
+    }
+    if (responseData.code === 'market_not_enabled') {
+      return 'Enable Kenya in Settings → Markets before sending KES payouts.'
     }
     if (typeof responseData.error === 'string' && responseData.error.trim()) {
       return responseData.error.trim()

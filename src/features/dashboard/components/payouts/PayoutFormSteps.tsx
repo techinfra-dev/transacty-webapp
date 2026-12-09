@@ -11,7 +11,10 @@ import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas
 import type { KeStablecoinQuote } from '../../services/keStablecoinPayoutSchemas.ts'
 import { KesBeneficiaryFields } from './KesBeneficiaryFields.tsx'
 import { KesStablecoinQuoteCard } from './KesStablecoinQuoteCard.tsx'
-import type { KeStablecoinCurrency } from '../../services/keStablecoinPayoutSchemas.ts'
+import {
+  stablecoinNetworkLabel,
+  type KeStablecoinCurrency,
+} from '../../services/keStablecoinPayoutSchemas.ts'
 import { VnBeneficiaryFields } from './VnBeneficiaryFields.tsx'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
 import { useKePayoutFeeQuoteQuery } from '../../hooks/useKePayoutMutations.ts'
@@ -104,7 +107,6 @@ export function PayoutFormSteps({
   nuvionPayload,
   setNuvionPayload,
   nuvionEntityApproved,
-  stablecoinQuote,
   setStablecoinQuote,
   displayCurrency,
   settlementCurrency,
@@ -323,10 +325,20 @@ export function PayoutFormSteps({
                         stablecoinCurrency: coin,
                       }))
                     }
-                    canQuote={
-                      Number(kePayload.amount) >= effectiveMinimumAmount &&
-                      (effectiveMaximumAmount === undefined ||
-                        Number(kePayload.amount) <= effectiveMaximumAmount)
+                    blockedReason={
+                      !Number.isFinite(Number(kePayload.amount))
+                        ? 'Enter a valid amount to see the rate.'
+                        : Number(kePayload.amount) < effectiveMinimumAmount
+                          ? `The minimum is ${formatPayoutMoney(KENYA_PAYOUT_CURRENCY, String(effectiveMinimumAmount))}. Raise the amount to see the rate.`
+                          : null
+                    }
+                    // Over the balance/limit: still show the rate, but the
+                    // amount step will not let them continue.
+                    notice={
+                      effectiveMaximumAmount !== undefined &&
+                      Number(kePayload.amount) > effectiveMaximumAmount
+                        ? `You can send up to ${formatPayoutMoney(KENYA_PAYOUT_CURRENCY, String(effectiveMaximumAmount))} right now. Top up your KES wallet or lower the amount to continue.`
+                        : null
                     }
                     setStablecoinQuote={setStablecoinQuote}
                   />
@@ -698,14 +710,18 @@ export function PayoutFormSteps({
                       <span className="text-(--color-secondary)">KES amount:</span>{' '}
                       {kePayload.amount || '—'} {KENYA_PAYOUT_CURRENCY}
                     </p>
+                    {/* Live quote: refreshes before it expires and after a failed submit. */}
+                    <div className="my-3">
+                      <KesStablecoinQuoteCard
+                        variant="compact"
+                        amount={kePayload.amount}
+                        currency={kePayload.stablecoinCurrency}
+                        setStablecoinQuote={setStablecoinQuote}
+                      />
+                    </div>
                     <p className="mt-2">
-                      <span className="text-(--color-secondary)">Receive:</span>{' '}
-                      {stablecoinQuote?.destinationAmount || '—'}{' '}
-                      {kePayload.stablecoinCurrency}
-                    </p>
-                    <p className="mt-2">
-                      <span className="text-(--color-secondary)">Rate:</span>{' '}
-                      {stablecoinQuote?.rate || '—'}
+                      <span className="text-(--color-secondary)">Network:</span>{' '}
+                      {stablecoinNetworkLabel(kePayload.stablecoinCurrency)}
                     </p>
                     <p className="mt-2">
                       <span className="text-(--color-secondary)">Beneficiary:</span>{' '}

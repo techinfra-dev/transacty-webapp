@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { usePortalEnvironmentStore } from '../../../store/portalEnvironmentStore.ts'
@@ -83,6 +84,8 @@ import {
   type NuvionPayoutInstance,
 } from '../services/nuvionPayoutSchemas.ts'
 import {
+  checkStablecoinAddress,
+  KE_STABLECOIN_QUOTE_QUERY_KEY,
   defaultChainForStablecoin,
   type KeStablecoinPayoutInstance,
   type KeStablecoinQuote,
@@ -195,6 +198,7 @@ function resolveNuvionPayloadForWallet(
 }
 
 export function usePayoutFlow() {
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const portalEnvironment = usePortalEnvironmentStore((state) => state.environment)
   const [step, setStep] = useState(1)
@@ -606,7 +610,10 @@ export function usePayoutFlow() {
                     nuvionPayload.narration.trim().length > 0
                   : kePayload.channel === 'stablecoin'
                     ? kePayload.accountName.trim().length > 0 &&
-                      kePayload.recipientAddress.trim().length > 0 &&
+                      checkStablecoinAddress(
+                        kePayload.stablecoinCurrency,
+                        kePayload.recipientAddress,
+                      ).state === 'valid' &&
                       Boolean(stablecoinQuote?.quoteId)
                     : kePayload.accountName.trim().length > 0 &&
                       isValidKenyaMsisdn(kePayload.accountNumber) &&
@@ -889,6 +896,15 @@ export function usePayoutFlow() {
         }
         if (!kePayload.recipientAddress.trim()) {
           return 'Enter the destination wallet address.'
+        }
+        const addressCheck = checkStablecoinAddress(
+          kePayload.stablecoinCurrency,
+          kePayload.recipientAddress,
+        )
+        if (addressCheck.state !== 'valid') {
+          return addressCheck.state === 'partial'
+            ? `Finish the wallet address (${addressCheck.message})`
+            : addressCheck.message
         }
         if (!kePayload.accountName.trim()) {
           return 'Enter the beneficiary name.'
@@ -1364,9 +1380,8 @@ export function usePayoutFlow() {
         setClientError('Get a fresh quote before confirming this payout.')
         return
       }
-      const chain =
-        kePayload.chain ||
-        defaultChainForStablecoin(kePayload.stablecoinCurrency)
+      // Chain is fixed per coin: USDT → tron, USDC → ethereum.
+      const chain = defaultChainForStablecoin(kePayload.stablecoinCurrency)
       try {
         const response = await createKeStablecoinPayoutMutation.mutateAsync({
           quoteId: stablecoinQuote.quoteId,
@@ -1381,16 +1396,22 @@ export function usePayoutFlow() {
           narration: kePayload.description.trim() || undefined,
         })
         setCreatedKeStablecoinPayout(response)
+        // A quote is single-use: never offer it again for a later payout.
+        queryClient.removeQueries({ queryKey: KE_STABLECOIN_QUOTE_QUERY_KEY })
         setStep(5)
       } catch (error) {
         if (error instanceof PayoutPinError) {
           return
         }
+        // Nothing was debited (400 quote expired/used or below the minimum after
+        // fees, 503 fee not confirmed). Drop the quote and fetch a fresh one; the
+        // quote card on this step shows it automatically.
         setStablecoinQuote(null)
+        void queryClient.resetQueries({ queryKey: KE_STABLECOIN_QUOTE_QUERY_KEY })
         setClientError(
           error instanceof Error
             ? error.message
-            : 'Unable to confirm the stablecoin payout. Get a fresh quote and try again.',
+            : 'Unable to confirm the stablecoin payout. A fresh rate is loading; try again.',
         )
       }
       return
@@ -1728,6 +1749,7 @@ export function usePayoutFlow() {
     setCreatedNuvionPayout(null)
     setCreatedKeStablecoinPayout(null)
     setStablecoinQuote(null)
+    queryClient.removeQueries({ queryKey: KE_STABLECOIN_QUOTE_QUERY_KEY })
     setQueuedApproval(null)
     setIsLivePayoutConfirmOpen(false)
     setPayload(initialPayoutPayload)

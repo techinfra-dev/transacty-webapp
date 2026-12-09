@@ -10391,16 +10391,100 @@ button.dashboard-wallet-tab {
   }
 }
 
-/* ── Kenya KES → stablecoin live quote ───────────────────────────────── */
+/* ── Kenya KES → stablecoin live quote ───────────────────────────────────
+   Futuristic "live instrument" card: glowing gradient edge, faint grid,
+   pulsing live badge, sliding coin toggle, draining countdown bar. Colour
+   comes from the dashboard tokens, so it follows light and dark themes. */
+@property --kes-edge-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 .kes-quote {
+  --kes-glow: var(--dash-accent);
+  --kes-glow-soft: color-mix(in srgb, var(--kes-glow) 16%, transparent);
+  --kes-edge: color-mix(in srgb, var(--kes-glow) 55%, var(--dash-border-strong));
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--dash-border-strong);
-  border-radius: calc(var(--dash-radius) * 1.6);
-  background: var(--dash-surface);
   overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: calc(var(--dash-radius) * 1.8);
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--kes-glow-soft), transparent 55%) padding-box,
+    linear-gradient(var(--dash-surface), var(--dash-surface)) padding-box,
+    conic-gradient(
+        from var(--kes-edge-angle),
+        var(--dash-border-strong) 0deg,
+        var(--kes-edge) 60deg,
+        var(--dash-border-strong) 120deg,
+        var(--dash-border-strong) 360deg
+      )
+      border-box;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 18px 40px -28px color-mix(in srgb, var(--kes-glow) 55%, transparent);
   font-family: var(--font-body);
+  animation:
+    payout-amount-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    kes-edge-spin 6s linear infinite;
+  transition: box-shadow 0.3s ease;
+}
+
+/* Faint grid that fades out toward the bottom. */
+.kes-quote::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--dash-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dash-hairline) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 75%);
+  pointer-events: none;
+}
+
+.kes-quote[data-state='idle'] {
+  --kes-glow: var(--dash-fg-subtle);
   animation: payout-amount-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kes-quote[data-state='warning'],
+.kes-quote[data-state='error'] {
+  --kes-glow: #ef4444;
+}
+
+@keyframes kes-edge-spin {
+  to {
+    --kes-edge-angle: 360deg;
+  }
+}
+
+/* Scanning line while a rate is loading. */
+.kes-quote-scan {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--kes-glow), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kes-quote[data-state='loading'] .kes-quote-scan {
+  opacity: 0.9;
+  animation: kes-scan 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes kes-scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
 }
 
 .kes-quote-head {
@@ -10408,64 +10492,130 @@ button.dashboard-wallet-tab {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--dash-hairline);
+  padding: 14px 16px 6px;
 }
 
-.kes-quote-label,
-.kes-quote-row-label {
+.kes-quote-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--dash-border-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dash-surface-2) 80%, transparent);
+  backdrop-filter: blur(6px);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dash-fg-subtle);
+  color: var(--dash-fg-muted);
 }
 
+.kes-quote-live i {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dash-fg-subtle);
+}
+
+.kes-quote-live--on {
+  color: var(--dash-fg);
+}
+
+.kes-quote-live--on i {
+  background: var(--kes-glow);
+  box-shadow: 0 0 8px var(--kes-glow);
+}
+
+.kes-quote-live--on i::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 1px solid var(--kes-glow);
+  animation: kes-pulse 1.8s ease-out infinite;
+}
+
+@keyframes kes-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.kes-quote-pair {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--dash-fg-muted);
+}
+
+/* Segmented coin toggle with a sliding thumb. */
 .kes-quote-coins {
+  --kes-coin-w: 68px;
+  position: relative;
   display: inline-flex;
-  gap: 2px;
   padding: 3px;
+  border: 1px solid var(--dash-border-strong);
   border-radius: 999px;
   background: var(--dash-surface-3);
 }
 
+.kes-quote-coins-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: var(--kes-coin-w);
+  border-radius: 999px;
+  background: var(--dash-surface);
+  box-shadow:
+    0 1px 2px rgba(15, 7, 0, 0.14),
+    0 0 0 1px color-mix(in srgb, var(--kes-glow) 45%, transparent),
+    0 0 14px -2px color-mix(in srgb, var(--kes-glow) 60%, transparent);
+  transform: translateX(calc(var(--kes-coin-index, 0) * var(--kes-coin-w)));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .kes-quote-coin {
-  min-width: 64px;
-  padding: 5px 14px;
+  position: relative;
+  z-index: 1;
+  width: var(--kes-coin-w);
+  padding: 6px 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--dash-fg-muted);
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: color 0.2s ease;
 }
 
-.kes-quote-coin:hover {
-  color: var(--dash-fg);
-}
-
+.kes-quote-coin:hover,
 .kes-quote-coin--active {
-  background: var(--dash-surface);
   color: var(--dash-fg);
-  box-shadow: 0 1px 2px rgba(15, 7, 0, 0.12);
 }
 
 .kes-quote-coin:focus-visible,
 .kes-quote-refresh:focus-visible {
-  outline: 2px solid color-mix(in srgb, #9d8f82 70%, transparent);
+  outline: 2px solid var(--kes-glow);
   outline-offset: 2px;
 }
 
 .kes-quote-rows {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px;
+  gap: 4px;
+  padding: 10px 16px 14px;
 }
 
 .kes-quote-row {
@@ -10476,7 +10626,16 @@ button.dashboard-wallet-tab {
   min-height: 28px;
 }
 
+.kes-quote-row-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dash-fg-subtle);
+}
+
 .kes-quote-send {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 15px;
   font-weight: 600;
   color: var(--dash-fg-muted);
@@ -10486,43 +10645,127 @@ button.dashboard-wallet-tab {
 .kes-quote-receive {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 4vw, 1.75rem);
+  font-size: clamp(1.6rem, 5vw, 2.25rem);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--dash-fg);
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--kes-glow) 35%, transparent);
+  animation: kes-value-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kes-value-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
 }
 
 .kes-quote-receive-coin {
-  font-size: 0.55em;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.45em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--dash-fg-muted);
+  text-shadow: none;
+}
+
+/* "Route" between the two amounts: animated flow line + network chip. */
+.kes-quote-route {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+}
+
+.kes-quote-route-line {
+  flex: 1;
+  height: 1px;
+  background-image: linear-gradient(
+    90deg,
+    var(--dash-border-strong) 0 50%,
+    transparent 50% 100%
+  );
+  background-size: 8px 1px;
+  animation: kes-flow 0.9s linear infinite;
+}
+
+.kes-quote-route-line:last-child {
+  animation-direction: normal;
+}
+
+@keyframes kes-flow {
+  to {
+    background-position: 8px 0;
+  }
+}
+
+.kes-quote-route-chip {
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--kes-glow) 40%, var(--dash-border-strong));
+  border-radius: 999px;
+  background: var(--dash-surface-2);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--dash-fg-muted);
+  box-shadow: 0 0 12px -4px var(--kes-glow);
+  white-space: nowrap;
 }
 
-.kes-quote-arrow {
-  display: flex;
-  width: 24px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-  border-radius: 999px;
-  background: var(--dash-surface-3);
+.kes-quote-gross {
+  margin: 0;
+  text-align: right;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  color: var(--dash-fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.kes-quote-warning {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, #ef4444 35%, transparent);
+  border-radius: var(--dash-radius);
+  background: color-mix(in srgb, #ef4444 8%, transparent);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #dc2626;
+}
+
+.kes-quote-min {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px dashed var(--dash-border-strong);
+  font-size: 12px;
+  line-height: 1.55;
   color: var(--dash-fg-muted);
 }
 
+.kes-quote-min b {
+  font-weight: 700;
+  color: var(--dash-fg);
+}
+
 .kes-quote-foot {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--dash-hairline);
-  background: var(--dash-surface-2);
+  padding: 11px 16px 10px;
+  background: color-mix(in srgb, var(--dash-surface-2) 85%, transparent);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
   color: var(--dash-fg-muted);
   font-variant-numeric: tabular-nums;
@@ -10531,6 +10774,23 @@ button.dashboard-wallet-tab {
 .kes-quote-foot b {
   font-weight: 700;
   color: var(--dash-fg);
+}
+
+/* Countdown: drains left-to-right until the rate refreshes. */
+.kes-quote-timer {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--dash-hairline);
+}
+
+.kes-quote-timer span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kes-glow) 40%, transparent), var(--kes-glow));
+  box-shadow: 0 0 10px var(--kes-glow);
+  transform-origin: left center;
+  transition: transform 1s linear;
 }
 
 .kes-quote-foot-right {
@@ -10543,22 +10803,33 @@ button.dashboard-wallet-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
+  padding: 5px 9px;
   border: 1px solid var(--dash-border-strong);
   border-radius: 999px;
   background: var(--dash-surface);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
   color: var(--dash-fg-muted);
   cursor: pointer;
   transition:
     color 0.15s ease,
-    background-color 0.15s ease;
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .kes-quote-refresh:hover:not(:disabled) {
-  background: var(--dash-surface-3);
+  border-color: color-mix(in srgb, var(--kes-glow) 55%, var(--dash-border-strong));
+  box-shadow: 0 0 12px -4px var(--kes-glow);
   color: var(--dash-fg);
+}
+
+.kes-quote-refresh:hover:not(:disabled) svg {
+  transform: rotate(180deg);
+}
+
+.kes-quote-refresh svg {
+  transition: transform 0.4s ease;
 }
 
 .kes-quote-refresh:disabled {
@@ -10566,9 +10837,19 @@ button.dashboard-wallet-tab {
   opacity: 0.5;
 }
 
+.kes-quote-refresh:disabled svg {
+  animation: kes-spin 0.9s linear infinite;
+}
+
+@keyframes kes-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .kes-quote-empty {
   margin: 0;
-  padding: 18px 16px;
+  padding: 20px 16px 22px;
   font-size: 13px;
   color: var(--dash-fg-subtle);
   text-align: center;
@@ -10580,9 +10861,9 @@ button.dashboard-wallet-tab {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 12px 16px 16px;
   font-size: 13px;
-  color: #b91c1c;
+  color: #dc2626;
 }
 
 .kes-quote-error p {
@@ -10591,13 +10872,13 @@ button.dashboard-wallet-tab {
 
 .kes-quote-skeleton {
   display: inline-block;
-  width: 140px;
-  height: 22px;
+  width: 150px;
+  height: 26px;
   border-radius: 6px;
   background: linear-gradient(
     90deg,
     var(--dash-surface-3) 0%,
-    var(--dash-surface-2) 50%,
+    color-mix(in srgb, var(--kes-glow) 18%, var(--dash-surface-2)) 50%,
     var(--dash-surface-3) 100%
   );
   background-size: 200% 100%;
@@ -10605,7 +10886,7 @@ button.dashboard-wallet-tab {
 }
 
 .kes-quote-skeleton--sm {
-  width: 90px;
+  width: 96px;
   height: 16px;
 }
 
@@ -10618,22 +10899,128 @@ button.dashboard-wallet-tab {
   }
 }
 
-/* Compact: one line per value on the beneficiary step. */
-.kes-quote--compact .kes-quote-rows {
-  padding: 12px 16px;
+/* Compact: review and beneficiary steps. */
+.kes-quote--compact .kes-quote-head {
+  padding: 12px 14px 2px;
 }
 
-.kes-quote--compact .kes-quote-arrow {
+.kes-quote--compact .kes-quote-rows {
+  padding: 8px 14px 12px;
+}
+
+.kes-quote--compact .kes-quote-route {
   display: none;
 }
 
 .kes-quote--compact .kes-quote-receive {
-  font-size: 1.2rem;
+  font-size: 1.35rem;
+}
+
+@media (max-width: 480px) {
+  .kes-quote-head {
+    flex-wrap: wrap;
+  }
+
+  .kes-quote-coins {
+    --kes-coin-w: 60px;
+  }
+}
+
+/* Fixed (not selectable) stablecoin network on the Kenya payout form. */
+.kes-network-fixed {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-border-strong);
+  border-radius: var(--dash-radius);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--dash-accent) 10%, transparent), transparent 60%),
+    var(--dash-surface-3);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  color: var(--dash-fg-muted);
+}
+
+.kes-network-fixed::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dash-accent);
+  box-shadow: 0 0 8px var(--dash-accent);
+}
+
+.kes-network-fixed b {
+  font-weight: 700;
+  color: var(--dash-fg);
+}
+
+.kes-address-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--dash-fg-muted);
+}
+
+.kes-address-check::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dash-fg-subtle);
+}
+
+.kes-address-check--partial::before {
+  background: #f59e0b;
+}
+
+.kes-address-check--invalid {
+  color: #dc2626;
+}
+
+.kes-address-check--invalid::before {
+  background: #dc2626;
+}
+
+.kes-address-check--valid {
+  color: var(--dash-success);
+}
+
+.kes-address-check--valid::before {
+  background: var(--dash-success);
+  box-shadow: 0 0 8px var(--dash-success);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kes-quote,
-  .kes-quote-skeleton {
-    animation: none;
+  .kes-quote-scan,
+  .kes-quote-skeleton,
+  .kes-quote-live--on i::after,
+  .kes-quote-route-line,
+  .kes-quote-receive,
+  .kes-quote-refresh:disabled svg {
+    animation: none !important;
   }
+
+  .kes-quote-coins-thumb,
+  .kes-quote-timer span {
+    transition: none;
+  }
+}
+
+.kes-quote-blocked {
+  margin: 0;
+  padding: 18px 16px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: #dc2626;
 }

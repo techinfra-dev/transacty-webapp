@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useDebouncedValue } from '../../../../hooks/useDebouncedValue.ts'
 import { createKeStablecoinQuote } from '../../services/keStablecoinPayoutService.ts'
-import type {
-  KeStablecoinCurrency,
-  KeStablecoinQuote,
+import {
+  KE_STABLECOIN_APPROX_MIN_SEND,
+  KE_STABLECOIN_APPROX_NETWORK_FEE,
+  KE_STABLECOIN_QUOTE_QUERY_KEY,
+  KE_STABLECOIN_MIN_RECEIVED,
+  stablecoinNetworkLabel,
+  type KeStablecoinCurrency,
+  type KeStablecoinQuote,
 } from '../../services/keStablecoinPayoutSchemas.ts'
 import { KENYA_PAYOUT_CURRENCY } from '../../utils/kenyaMarket.ts'
 import { formatPayoutMoney } from './payoutFormatters.ts'
@@ -19,8 +24,16 @@ type KesStablecoinQuoteCardProps = {
   amount: string
   currency: KeStablecoinCurrency
   onCurrencyChange?: (currency: KeStablecoinCurrency) => void
-  /** False while the amount is outside wallet limits: no quote is requested. */
-  canQuote?: boolean
+  /**
+   * Why no quote is requested for the typed amount (e.g. above the wallet
+   * limit). Shown in the card instead of a rate; null when the amount is fine.
+   */
+  blockedReason?: string | null
+  /**
+   * Shown with the rate without hiding it, e.g. the amount is more than the
+   * wallet holds (the merchant can still see the rate but not continue).
+   */
+  notice?: string | null
   setStablecoinQuote: (quote: KeStablecoinQuote | null) => void
   /** `full` on the amount step (with coin picker), `compact` on later steps. */
   variant?: 'full' | 'compact'
@@ -75,24 +88,6 @@ function RefreshIcon() {
   )
 }
 
-function ArrowDownIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 5v14M19 12l-7 7-7-7" />
-    </svg>
-  )
-}
-
 /**
  * Live KES → stablecoin quote. Requests a quote automatically once the amount
  * stops changing, refreshes it just before it expires, and hands the current
@@ -102,11 +97,13 @@ export function KesStablecoinQuoteCard({
   amount,
   currency,
   onCurrencyChange,
-  canQuote = true,
+  blockedReason = null,
+  notice = null,
   setStablecoinQuote,
   variant = 'full',
 }: KesStablecoinQuoteCardProps) {
   const trimmedAmount = amount.trim()
+  const canQuote = !blockedReason
   const debouncedAmount = useDebouncedValue(trimmedAmount, QUOTE_DEBOUNCE_MS)
   const isSettled = debouncedAmount === trimmedAmount
   const isAmountValid =
@@ -114,7 +111,7 @@ export function KesStablecoinQuoteCard({
   const enabled = canQuote && isAmountValid && isSettled
 
   const quoteQuery = useQuery({
-    queryKey: ['ke-stablecoin-quote', debouncedAmount, currency],
+    queryKey: [...KE_STABLECOIN_QUOTE_QUERY_KEY, debouncedAmount, currency],
     queryFn: () => createKeStablecoinQuote({ amount: debouncedAmount, currency }),
     enabled,
     retry: false,
@@ -143,16 +140,64 @@ export function KesStablecoinQuoteCard({
 
   const expiresAtMs = quote?.expiresAt ? new Date(quote.expiresAt).getTime() : NaN
   const remainingMs = Number.isNaN(expiresAtMs) ? null : expiresAtMs - now
+  // Share of the quote's life left, for the draining countdown bar.
+  const issuedAtMs = quoteQuery.dataUpdatedAt || now
+  const lifetimeMs = Number.isNaN(expiresAtMs) ? 0 : expiresAtMs - EXPIRY_MARGIN_MS - issuedAtMs
+  const lifeLeft =
+    remainingMs !== null && lifetimeMs > 0
+      ? Math.min(1, Math.max(0, (remainingMs - EXPIRY_MARGIN_MS) / lifetimeMs))
+      : 1
   const isRefreshing = quoteQuery.isFetching
   const isWaiting = canQuote && Boolean(trimmedAmount) && (!isSettled || (enabled && quoteQuery.isPending))
   const rate = formatRate(quote?.rate)
   const sendAmount = quote?.sourceAmount ?? debouncedAmount
 
+  // Minimum explanation (FRONTEND_KE_PORTAL §4b): at least 11 of the coin must
+  // arrive after fees, which takes roughly 13.5 USDT / 17.5 USDC worth of KES.
+  const approxMinSend = KE_STABLECOIN_APPROX_MIN_SEND[currency]
+  const approxFee = KE_STABLECOIN_APPROX_NETWORK_FEE[currency]
+  // destinationAmount is before the on-chain send fee; estimate what arrives.
+  const grossNumber = Number(quote?.destinationAmount)
+  const approxNet = Number.isFinite(grossNumber) ? grossNumber - approxFee : null
+  const isBelowMinimum = approxNet !== null && approxNet < KE_STABLECOIN_MIN_RECEIVED
+  const rateNumber = Number(quote?.rate)
+  const approxMinKes =
+    Number.isFinite(rateNumber) && rateNumber > 0
+      ? Math.ceil((approxMinSend * rateNumber) / 10) * 10
+      : null
+  const minimumNote = (
+    <p className="kes-quote-min">
+      Sent on {stablecoinNetworkLabel(currency)}. The network fee is about {approxFee}{' '}
+      {currency}, and the recipient must get at least{' '}
+      <b>
+        {KE_STABLECOIN_MIN_RECEIVED} {currency}
+      </b>{' '}
+      after it, so send about {approxMinSend} {currency} worth of KES or more
+      {approxMinKes !== null
+        ? ` (≈ ${formatPayoutMoney(KENYA_PAYOUT_CURRENCY, String(approxMinKes))} at this rate)`
+        : ''}
+      .
+    </p>
+  )
+
+  const liveBadge = (
+    <span className={`kes-quote-live ${quote ? 'kes-quote-live--on' : ''}`}>
+      <i aria-hidden />
+      {quote ? (isRefreshing ? 'Updating' : 'Live rate') : 'Rate'}
+    </span>
+  )
+
   const coinPicker =
     variant === 'full' && onCurrencyChange ? (
       <div className="kes-quote-head">
-        <span className="kes-quote-label">Recipient gets</span>
-        <div className="kes-quote-coins" role="radiogroup" aria-label="Stablecoin">
+        {liveBadge}
+        <div
+          className="kes-quote-coins"
+          role="radiogroup"
+          aria-label="Stablecoin"
+          style={{ '--kes-coin-index': COINS.indexOf(currency) } as CSSProperties}
+        >
+          <span className="kes-quote-coins-thumb" aria-hidden />
           {COINS.map((coin) => (
             <button
               key={coin}
@@ -167,10 +212,23 @@ export function KesStablecoinQuoteCard({
           ))}
         </div>
       </div>
-    ) : null
+    ) : (
+      <div className="kes-quote-head">
+        {liveBadge}
+        <span className="kes-quote-pair">
+          KES <span aria-hidden>→</span> {currency}
+        </span>
+      </div>
+    )
 
   let body
-  if (!canQuote || !trimmedAmount) {
+  if (trimmedAmount && blockedReason) {
+    body = (
+      <p className="kes-quote-blocked" role="status">
+        {blockedReason}
+      </p>
+    )
+  } else if (!canQuote || !trimmedAmount) {
     body = (
       <p className="kes-quote-empty">
         Enter an amount to see how much {currency} the recipient gets.
@@ -213,29 +271,69 @@ export function KesStablecoinQuoteCard({
             {formatPayoutMoney(KENYA_PAYOUT_CURRENCY, sendAmount)}
           </span>
         </div>
-        <span className="kes-quote-arrow" aria-hidden>
-          <ArrowDownIcon />
-        </span>
+        <div className="kes-quote-route" aria-hidden>
+          <span className="kes-quote-route-line" />
+          <span className="kes-quote-route-chip">
+            {stablecoinNetworkLabel(currency)}
+          </span>
+          <span className="kes-quote-route-line" />
+        </div>
         <div className="kes-quote-row">
           <span className="kes-quote-row-label">They receive</span>
-          <span className="kes-quote-receive">
-            {formatCoinAmount(quote.destinationAmount)}
+          <span className="kes-quote-receive" key={quote.quoteId}>
+            {approxNet !== null ? '≈ ' : ''}
+            {approxNet !== null
+              ? formatCoinAmount(String(Math.max(0, approxNet)))
+              : formatCoinAmount(quote.destinationAmount)}
             <span className="kes-quote-receive-coin">{currency}</span>
           </span>
         </div>
+        <p className="kes-quote-gross">
+          {formatCoinAmount(quote.destinationAmount)} {currency} before the ≈ {approxFee}{' '}
+          {currency} network fee
+        </p>
+        {notice ? (
+          <p className="kes-quote-warning" role="status">
+            {notice}
+          </p>
+        ) : null}
+        {isBelowMinimum ? (
+          <p className="kes-quote-warning" role="alert">
+            After the network fee this is under the {KE_STABLECOIN_MIN_RECEIVED} {currency}{' '}
+            minimum and will be refused. Increase the amount.
+          </p>
+        ) : null}
       </div>
     )
   }
 
+  const visualState = trimmedAmount && blockedReason
+    ? 'warning'
+    : !canQuote || !trimmedAmount
+    ? 'idle'
+    : quoteQuery.isError && enabled && !quote
+      ? 'error'
+      : isWaiting || !quote
+        ? 'loading'
+        : isBelowMinimum || notice
+          ? 'warning'
+          : 'live'
+
   return (
     <section
       className={`kes-quote ${variant === 'compact' ? 'kes-quote--compact' : ''}`}
+      data-state={visualState}
       aria-label={`KES to ${currency} quote`}
     >
+      <span className="kes-quote-scan" aria-hidden />
       {coinPicker}
       {body}
+      {variant === 'full' ? minimumNote : null}
       {quote ? (
         <footer className="kes-quote-foot">
+          <span className="kes-quote-timer" aria-hidden>
+            <span style={{ transform: `scaleX(${isRefreshing ? 0 : lifeLeft})` }} />
+          </span>
           <span>
             {rate ? (
               <>

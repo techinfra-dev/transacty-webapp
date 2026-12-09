@@ -86,3 +86,103 @@ export function defaultChainForStablecoin(
 ): KeStablecoinChain {
   return currency === 'USDC' ? 'ethereum' : 'tron'
 }
+
+/**
+ * The chain is fixed per coin (FRONTEND_KE_PORTAL §4b): USDT goes out on TRON
+ * (TRC20) and USDC on Ethereum (ERC20). The portal never offers a choice.
+ */
+export function stablecoinNetworkLabel(currency: KeStablecoinCurrency) {
+  return currency === 'USDC' ? 'Ethereum (ERC20)' : 'TRON (TRC20)'
+}
+
+/** Smallest amount the recipient can receive, after fees, in the stablecoin. */
+export const KE_STABLECOIN_MIN_RECEIVED = 11
+
+/**
+ * Roughly how much stablecoin worth of KES has to be sent so that at least
+ * KE_STABLECOIN_MIN_RECEIVED arrives after fees (USDC fees on Ethereum are higher).
+ */
+export const KE_STABLECOIN_APPROX_MIN_SEND: Record<KeStablecoinCurrency, number> = {
+  USDT: 13.5,
+  USDC: 17.5,
+}
+
+const ADDRESS_RULES: Record<
+  KeStablecoinCurrency,
+  { prefix: string; length: number; charset: RegExp; full: RegExp; network: string }
+> = {
+  // TRON: base58check, starts with T, 34 characters.
+  USDT: {
+    prefix: 'T',
+    length: 34,
+    charset: /^[1-9A-HJ-NP-Za-km-z]*$/,
+    full: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
+    network: 'TRON',
+  },
+  // Ethereum: 0x followed by 40 hex characters.
+  USDC: {
+    prefix: '0x',
+    length: 42,
+    charset: /^(0x)?[0-9a-fA-F]*$/,
+    full: /^0x[0-9a-fA-F]{40}$/,
+    network: 'Ethereum',
+  },
+}
+
+export type StablecoinAddressCheck =
+  | { state: 'empty'; message: string }
+  | { state: 'partial'; message: string }
+  | { state: 'invalid'; message: string }
+  | { state: 'valid'; message: string }
+
+/** Live check for the recipient address as the merchant types it. */
+export function checkStablecoinAddress(
+  currency: KeStablecoinCurrency,
+  rawAddress: string,
+): StablecoinAddressCheck {
+  const rule = ADDRESS_RULES[currency]
+  const address = rawAddress.trim()
+  const expected = `${rule.network} address: starts with ${rule.prefix}, ${rule.length} characters.`
+  if (!address) {
+    return { state: 'empty', message: expected }
+  }
+  if (rule.full.test(address)) {
+    return { state: 'valid', message: `Valid ${rule.network} address.` }
+  }
+  const typedPrefix = address.slice(0, rule.prefix.length)
+  const prefixOk = rule.prefix.startsWith(typedPrefix)
+  if (!prefixOk) {
+    return {
+      state: 'invalid',
+      message: `${rule.network} addresses start with ${rule.prefix}. Check this is a ${currency} address on ${rule.network}.`,
+    }
+  }
+  if (!rule.charset.test(address)) {
+    return {
+      state: 'invalid',
+      message:
+        currency === 'USDT'
+          ? 'TRON addresses only use letters and numbers (no 0, O, I or l).'
+          : 'Ethereum addresses only use 0–9 and a–f after 0x.',
+    }
+  }
+  if (address.length > rule.length) {
+    return {
+      state: 'invalid',
+      message: `Too long: ${rule.network} addresses are ${rule.length} characters (this is ${address.length}).`,
+    }
+  }
+  return {
+    state: 'partial',
+    message: `${address.length} of ${rule.length} characters.`,
+  }
+}
+
+/** Approximate on-chain send fee taken from the stablecoin amount. */
+export const KE_STABLECOIN_APPROX_NETWORK_FEE: Record<KeStablecoinCurrency, number> = {
+  USDT: 2.5,
+  USDC: 6.5,
+}
+
+/** React Query key prefix for live KES → stablecoin quotes. */
+export const KE_STABLECOIN_QUOTE_QUERY_KEY = ['ke-stablecoin-quote'] as const

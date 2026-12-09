@@ -1,10 +1,10 @@
-import { DropdownSelect } from '../../../../components/ui/DropdownSelect.tsx'
 import { Input } from '../../../../components/ui/Input.tsx'
 import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
 import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas.ts'
 import type { KeStablecoinQuote } from '../../services/keStablecoinPayoutSchemas.ts'
 import {
-  defaultChainForStablecoin,
+  checkStablecoinAddress,
+  stablecoinNetworkLabel,
 } from '../../services/keStablecoinPayoutSchemas.ts'
 import { normalizeKenyaMsisdn } from '../../utils/kenyaMarket.ts'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
@@ -19,12 +19,6 @@ interface KesBeneficiaryFieldsProps {
   setStablecoinQuote: React.Dispatch<React.SetStateAction<KeStablecoinQuote | null>>
 }
 
-const chainOptions = [
-  { label: 'Default for currency', value: '' },
-  { label: 'TRON', value: 'tron' },
-  { label: 'Ethereum', value: 'ethereum' },
-] as const
-
 export function KesBeneficiaryFields({
   kePayload,
   setKePayload,
@@ -33,6 +27,11 @@ export function KesBeneficiaryFields({
   nuvionEntityApproved,
   setStablecoinQuote,
 }: KesBeneficiaryFieldsProps) {
+  const addressCheck = checkStablecoinAddress(
+    kePayload.stablecoinCurrency,
+    kePayload.recipientAddress,
+  )
+
   return (
     <div className="space-y-4">
       {/*
@@ -82,29 +81,25 @@ export function KesBeneficiaryFields({
             />
           </div>
 
-          <label className="payout-field sm:col-span-2">
-            <span className="payout-field-label">Chain (optional)</span>
-            <DropdownSelect
-              ariaLabel="Select chain"
-              options={[...chainOptions]}
-              value={kePayload.chain}
-              onChange={(value) =>
-                setKePayload((previous) => ({
-                  ...previous,
-                  chain: value as KePayoutFormPayload['chain'],
-                }))
-              }
-              className="payout-field-select w-full"
-            />
-          </label>
-          <p className="payout-field-hint sm:col-span-2 -mt-2">
-            Leave blank to use {defaultChainForStablecoin(kePayload.stablecoinCurrency)}.
-          </p>
+          <div className="payout-field sm:col-span-2">
+            <span className="payout-field-label">Network</span>
+            <p className="kes-network-fixed">
+              {kePayload.stablecoinCurrency} on{' '}
+              <b>{stablecoinNetworkLabel(kePayload.stablecoinCurrency)}</b>
+            </p>
+            <p className="payout-field-hint">
+              Send only to a {kePayload.stablecoinCurrency} address on{' '}
+              {stablecoinNetworkLabel(kePayload.stablecoinCurrency)}. Funds sent to
+              another network can be lost.
+            </p>
+          </div>
 
           <label className="payout-field sm:col-span-2">
             <span className="payout-field-label">Recipient address</span>
             <Input
-              placeholder="Wallet address"
+              placeholder={
+                kePayload.stablecoinCurrency === 'USDC' ? '0x…' : 'T…'
+              }
               value={kePayload.recipientAddress}
               onChange={(event) =>
                 setKePayload((previous) => ({
@@ -112,11 +107,23 @@ export function KesBeneficiaryFields({
                   recipientAddress: event.target.value.trim(),
                 }))
               }
-              className="font-[ui-monospace,monospace] text-sm"
+              className={`font-[ui-monospace,monospace] text-sm ${
+                addressCheck.state === 'invalid' ? 'border-red-500!' : ''
+              }`}
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
+              maxLength={64}
+              aria-invalid={addressCheck.state === 'invalid'}
+              aria-describedby="kes-address-check"
             />
+            <span
+              id="kes-address-check"
+              role={addressCheck.state === 'invalid' ? 'alert' : undefined}
+              className={`kes-address-check kes-address-check--${addressCheck.state}`}
+            >
+              {addressCheck.message}
+            </span>
           </label>
 
           <label className="payout-field sm:col-span-2">
