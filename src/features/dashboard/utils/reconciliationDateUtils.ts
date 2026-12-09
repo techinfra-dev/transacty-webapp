@@ -1,22 +1,42 @@
 export const RECONCILIATION_MAX_RANGE_DAYS = 93
 
+function parseUtcDateOnly(dateOnly: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOnly)
+  if (!match) {
+    return null
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const ms = Date.UTC(year, month - 1, day)
+  const check = new Date(ms)
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return ms
+}
+
 export function getInclusiveDateRangeDayCount(from: string, to: string) {
   if (!from || !to) {
     return null
   }
 
-  const fromDate = new Date(`${from}T00:00:00`)
-  const toDate = new Date(`${to}T00:00:00`)
+  const fromMs = parseUtcDateOnly(from)
+  const toMs = parseUtcDateOnly(to)
 
-  if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+  if (fromMs === null || toMs === null) {
     return null
   }
 
-  if (fromDate > toDate) {
+  if (fromMs > toMs) {
     return null
   }
 
-  const diffMs = toDate.getTime() - fromDate.getTime()
+  const diffMs = toMs - fromMs
   return Math.floor(diffMs / 86_400_000) + 1
 }
 

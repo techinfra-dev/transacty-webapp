@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Input } from '../../../../components/ui/Input.tsx'
 import { LoadingSpinner } from '../../../../components/ui/LoadingSpinner.tsx'
 import { Toast } from '../../../../components/ui/Toast.tsx'
 import { ToggleSwitch } from '../../../../components/ui/ToggleSwitch.tsx'
 import { DropdownSelect } from '../../../../components/ui/DropdownSelect.tsx'
+import { usePortalRole } from '../../../../hooks/usePortalRole.ts'
 import { useKycDialogStore } from '../../../../store/kycDialogStore.ts'
 import { usePortalEnvironmentStore } from '../../../../store/portalEnvironmentStore.ts'
 import {
@@ -48,6 +49,7 @@ function LoadingButtonLabel({ label }: { label: string }) {
 }
 
 export function WhitelistedIpSettingsContent() {
+  const { isAdmin } = usePortalRole()
   const openKycDialog = useKycDialogStore((state) => state.openDialog)
   const portalEnvironment = usePortalEnvironmentStore((state) => state.environment)
   const profileQuery = useProfileQuery(true)
@@ -56,13 +58,18 @@ export function WhitelistedIpSettingsContent() {
     profileQuery.data?.kycStatus === 'pending' &&
     profileQuery.data?.businessProfile?.status === 'submitted'
 
-  const rulesQuery = useApiIpRulesQuery(isKycVerified)
+  const rulesQuery = useApiIpRulesQuery(isKycVerified && isAdmin)
   const updateRulesMutation = useUpdateApiIpRulesMutation()
 
-  const [enabled, setEnabled] = useState(false)
-  const [enforceMode, setEnforceMode] = useState<ApiIpEnforceMode>('strict')
-  const [cidrs, setCidrs] = useState<string[]>([])
-  const [notes, setNotes] = useState('')
+  type IpRulesDraft = {
+    source: typeof rulesQuery.data
+    enabled: boolean
+    enforceMode: ApiIpEnforceMode
+    cidrs: string[]
+    notes: string
+  }
+
+  const [draft, setDraft] = useState<IpRulesDraft | null>(null)
   const [newCidr, setNewCidr] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
   const [toast, setToast] = useState<{
@@ -70,15 +77,45 @@ export function WhitelistedIpSettingsContent() {
     variant: 'success' | 'error'
   } | null>(null)
 
-  useEffect(() => {
-    if (!rulesQuery.data) {
-      return
-    }
-    setEnabled(rulesQuery.data.enabled)
-    setEnforceMode(rulesQuery.data.enforceMode)
-    setCidrs(rulesQuery.data.cidrs)
-    setNotes(rulesQuery.data.notes?.trim() ?? '')
-  }, [rulesQuery.data])
+  const activeDraft = draft && draft.source === rulesQuery.data ? draft : null
+  const enabled = activeDraft
+    ? activeDraft.enabled
+    : (rulesQuery.data?.enabled ?? false)
+  const enforceMode = activeDraft
+    ? activeDraft.enforceMode
+    : (rulesQuery.data?.enforceMode ?? 'strict')
+  const cidrs = activeDraft ? activeDraft.cidrs : (rulesQuery.data?.cidrs ?? [])
+  const notes = activeDraft
+    ? activeDraft.notes
+    : (rulesQuery.data?.notes?.trim() ?? '')
+
+  function updateDraft(
+    updater: (
+      current: Omit<IpRulesDraft, 'source'>,
+    ) => Partial<Omit<IpRulesDraft, 'source'>>,
+  ) {
+    setDraft((prev) => {
+      const currentDraft: Omit<IpRulesDraft, 'source'> =
+        prev && prev.source === rulesQuery.data
+          ? {
+              enabled: prev.enabled,
+              enforceMode: prev.enforceMode,
+              cidrs: prev.cidrs,
+              notes: prev.notes,
+            }
+          : {
+              enabled: rulesQuery.data?.enabled ?? false,
+              enforceMode: rulesQuery.data?.enforceMode ?? 'strict',
+              cidrs: rulesQuery.data?.cidrs ?? [],
+              notes: rulesQuery.data?.notes?.trim() ?? '',
+            }
+      return {
+        ...currentDraft,
+        ...updater(currentDraft),
+        source: rulesQuery.data,
+      }
+    })
+  }
 
   function handleAddCidr() {
     setValidationError(null)
@@ -98,13 +135,15 @@ export function WhitelistedIpSettingsContent() {
       )
       return
     }
-    setCidrs((current) => [...current, normalized])
+    updateDraft((current) => ({ cidrs: [...current.cidrs, normalized] }))
     setNewCidr('')
   }
 
   function handleRemoveCidr(entry: string) {
     setValidationError(null)
-    setCidrs((current) => current.filter((value) => value !== entry))
+    updateDraft((current) => ({
+      cidrs: current.cidrs.filter((value) => value !== entry),
+    }))
   }
 
   function handleAddClientIp() {
@@ -117,7 +156,7 @@ export function WhitelistedIpSettingsContent() {
       setValidationError('This IP address is already on the allowlist.')
       return
     }
-    setCidrs((current) => [...current, clientIp])
+    updateDraft((current) => ({ cidrs: [...current.cidrs, clientIp] }))
   }
 
   async function handleSave() {
@@ -169,6 +208,14 @@ export function WhitelistedIpSettingsContent() {
 
   if (profileQuery.isError || !profileQuery.data) {
     return <p className="settings-error">Unable to verify KYC status right now.</p>
+  }
+
+  if (!isAdmin) {
+    return (
+      <p className="settings-dev-alert">
+        Admin role required to manage API IP allowlist rules.
+      </p>
+    )
   }
 
   return (
@@ -252,7 +299,7 @@ export function WhitelistedIpSettingsContent() {
               </div>
               <ToggleSwitch
                 checked={enabled}
-                onCheckedChange={setEnabled}
+                onCheckedChange={(checked) => updateDraft(() => ({ enabled: checked }))}
                 ariaLabel="Enable API IP allowlist"
                 disabled={updateRulesMutation.isPending}
               />
@@ -264,7 +311,11 @@ export function WhitelistedIpSettingsContent() {
                 ariaLabel="Select enforcement mode"
                 options={enforceModeOptions}
                 value={enforceMode}
-                onChange={(value) => setEnforceMode(value as ApiIpEnforceMode)}
+                onChange={(value) =>
+                  updateDraft(() => ({
+                    enforceMode: value as ApiIpEnforceMode,
+                  }))
+                }
                 className="mt-1.5 w-full max-w-md"
                 disabled={updateRulesMutation.isPending}
               />
@@ -334,7 +385,8 @@ export function WhitelistedIpSettingsContent() {
                 value={notes}
                 maxLength={API_IP_NOTES_MAX_LENGTH}
                 onChange={(event) => {
-                  setNotes(event.target.value.slice(0, API_IP_NOTES_MAX_LENGTH))
+                  const nextNotes = event.target.value.slice(0, API_IP_NOTES_MAX_LENGTH)
+                  updateDraft(() => ({ notes: nextNotes }))
                   if (validationError?.includes('Notes')) {
                     setValidationError(null)
                   }

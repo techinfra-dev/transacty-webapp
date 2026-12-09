@@ -71,7 +71,7 @@ export const tabContent: Record<
   team: {
     title: 'Directors',
     description:
-      'Invite teammates, assign workspace access, and control who can operate transactions or settings.',
+      'Add and manage company directors, beneficial owners, and authorized signatories for verification.',
   },
   permissions: {
     title: 'Permissions',

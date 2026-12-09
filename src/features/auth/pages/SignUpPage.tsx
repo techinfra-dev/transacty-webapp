@@ -104,7 +104,7 @@ export function SignUpPage() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#9D8F82]/40 bg-[#F3E8D6]/40 px-4 py-3 text-center">
+        <div className="rounded-lg border border-(--auth-surface-border) bg-(--auth-input-bg) px-4 py-3 text-center">
           <p className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-wide text-(--auth-surface-muted)">
             Merchant id
           </p>
@@ -113,7 +113,7 @@ export function SignUpPage() {
           </code>
           <button
             type="button"
-            className="mt-2 [font-family:var(--font-body)] text-sm font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="mt-2 [font-family:var(--font-body)] text-sm font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
             onClick={() => void handleCopySlug()}
           >
             {isSlugCopied ? 'Copied' : 'Copy'}
@@ -223,7 +223,7 @@ export function SignUpPage() {
           Already have an account?{' '}
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Sign in
           </Link>

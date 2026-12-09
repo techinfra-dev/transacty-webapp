@@ -86,7 +86,7 @@ export function ForgotPayoutPinPage() {
         <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>

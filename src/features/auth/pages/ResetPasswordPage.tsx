@@ -65,7 +65,7 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <div className="auth-form-enter space-y-5">
-        <p className="[font-family:var(--font-body)] text-sm text-(--color-secondary)">
+        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           This reset link is missing a valid token. Request a new link from the
           forgot password page.
         </p>
@@ -79,7 +79,7 @@ export function ResetPasswordPage() {
         <p className="text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>
@@ -102,7 +102,7 @@ export function ResetPasswordPage() {
             id="password"
             name="password"
             autoComplete="new-password"
-            minLength={8}
+            minLength={10}
             maxLength={128}
             placeholder="Create a strong password"
             aria-describedby="reset-password-requirements"
@@ -127,7 +127,7 @@ export function ResetPasswordPage() {
             id="confirmPassword"
             name="confirmPassword"
             autoComplete="new-password"
-            minLength={8}
+            minLength={10}
             maxLength={128}
             placeholder="Repeat your password"
           />
@@ -147,7 +147,7 @@ export function ResetPasswordPage() {
         <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
           <Link
             to="/login"
-            className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+            className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
           >
             Back to sign in
           </Link>

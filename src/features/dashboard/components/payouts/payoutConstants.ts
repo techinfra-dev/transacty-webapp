@@ -237,7 +237,8 @@ export const initialNgnPayoutPayload: NgnPayoutFormPayload = {
 
 export const initialKePayoutPayload: KePayoutFormPayload = {
   amount: '',
-  channel: 'momo',
+  // Kenya settlement is stablecoin-only for now (M-Pesa and bank are hidden).
+  channel: 'stablecoin',
   accountNumber: '',
   confirmAccountNumber: '',
   accountName: '',

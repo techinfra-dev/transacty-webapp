@@ -232,7 +232,7 @@ export function PayoutFormSteps({
             : payoutRail === 'cad'
               ? 'Canada settlement pocket · bank / Interac / bill payout'
               : payoutRail === 'kes'
-                ? 'Kenya settlement pocket · M-Pesa or bank EFT'
+                ? 'Kenya settlement pocket · USDT / USDC payout'
                 : payoutRail === 'vnd'
                   ? 'Vietnam settlement pocket · MoMo e-wallet payout'
                 : payoutRail === 'nuvion'
@@ -255,7 +255,7 @@ export function PayoutFormSteps({
       return 'CAD payouts cannot be reversed once submitted.'
     }
     if (payoutRail === 'kes') {
-      return 'M-Pesa and bank payouts cannot be reversed once submitted.'
+      return 'Stablecoin payouts cannot be reversed once submitted.'
     }
     if (payoutRail === 'vnd') {
       return 'VND amounts are whole dong — no decimals. MoMo transfers cannot be reversed once submitted.'

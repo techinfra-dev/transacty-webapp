@@ -10,9 +10,12 @@ const RAIL_CURRENCY: Record<string, string> = {
   india: 'INR',
   bangladesh: 'BDT',
   europe: 'EUR',
+  brazil: 'BRL',
   nigeria: 'NGN',
   canada: 'CAD',
   kenya: 'KES',
+  vietnam: 'VND',
+  pyusd: 'PYUSD',
 }
 
 /** Prefer API currency; fall back to rail default when currency is omitted. */

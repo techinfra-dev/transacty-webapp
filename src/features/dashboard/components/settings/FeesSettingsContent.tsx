@@ -161,12 +161,12 @@ export function FeesSettingsContent() {
 
   const errorMessage =
     feesQuery.error instanceof Error ? feesQuery.error.message : ''
-  // Empty / unconfigured fee catalogs often come back as generic load errors.
-  // Prefer the empty-state copy so merchants are not told the system failed.
+  // Empty / unconfigured fee catalogs often come back as explicit empty or
+  // not-configured errors, whereas server/network failures must surface cleanly.
   const looksLikeNoFees =
     feesQuery.isError &&
-    /no fees? applicable|no fee|not configured|not found|no schedules?|unable to load fee schedules|payment_unavailable/i.test(
-      errorMessage || 'unable to load fee schedules',
+    /no fees? applicable|not configured|not found|no schedules?/i.test(
+      errorMessage,
     )
 
   if (feesQuery.isError && !looksLikeNoFees) {

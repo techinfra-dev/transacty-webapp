@@ -61,13 +61,16 @@ export function SettingsTabsSidebar({
         <nav className="settings-nav-list">
           {accountTabs.map((tab) => {
             const isActive = activeTab === tab.id
+            const isLocked = tab.id === 'whitelisted-ip-addresses' && !isAdmin
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`settings-nav-item ${isActive ? 'settings-nav-item--active' : ''}`}
+                disabled={isLocked}
+                className={`settings-nav-item ${isActive ? 'settings-nav-item--active' : ''} ${isLocked ? 'opacity-45' : ''}`}
                 aria-current={isActive ? 'page' : undefined}
+                title={isLocked ? 'Admin role required' : undefined}
               >
                 <span className="settings-nav-item-icon" aria-hidden>
                   {tabIcon(tab.id)}

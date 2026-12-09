@@ -2,6 +2,10 @@ import { AxiosError } from 'axios'
 import { axiosInstance } from '../../../api/axiosInstance.ts'
 import { getAuthToken } from '../../auth/services/authSession.ts'
 import {
+  getPortalAuthHeaders,
+  type PortalRequestHeaderOptions,
+} from '../../../api/portalAuthHeaders.ts'
+import {
   getStableIdempotencyKey,
   releaseIdempotencyKey,
 } from '../../../utils/idempotency.ts'
@@ -69,23 +73,25 @@ export async function listCustomers(params: {
   }
 }
 
-const CREATE_CUSTOMER_IDEMPOTENCY_SCOPE = 'me/customers:create'
-
-export async function createCustomer(payload: CreateCustomerPayload) {
+export async function createCustomer(
+  payload: CreateCustomerPayload,
+  options: PortalRequestHeaderOptions = {},
+) {
   try {
     const validatedPayload = createCustomerPayloadSchema.parse(payload)
-    // The API rejects customer creates without an Idempotency-Key. Reusing the
-    // key for an identical body means a retry after a timeout is replayed
-    // instead of creating a second customer wallet.
     const idempotencyKey = getStableIdempotencyKey(
-      CREATE_CUSTOMER_IDEMPOTENCY_SCOPE,
+      'me/customers',
       validatedPayload,
     )
     const response = await axiosInstance.post('me/customers', validatedPayload, {
-      headers: { ...getAuthHeader(), 'Idempotency-Key': idempotencyKey },
+      headers: getPortalAuthHeaders({
+        ...options,
+        idempotencyKey,
+      }),
     })
-    releaseIdempotencyKey(CREATE_CUSTOMER_IDEMPOTENCY_SCOPE, validatedPayload)
-    return customerItemSchema.parse(response.data)
+    const created = customerItemSchema.parse(response.data)
+    releaseIdempotencyKey('me/customers', validatedPayload)
+    return created
   } catch (error) {
     throw new Error(getCustomersApiErrorMessage(error))
   }

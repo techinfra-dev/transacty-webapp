@@ -61,59 +61,19 @@ export function KesBeneficiaryFields({
 
   return (
     <div className="space-y-4">
+      {/*
+        Kenya settlement is USDT/USDC only for now. The M-Pesa and bank transfer
+        options are hidden; their fields below stay in place but cannot be
+        reached while the channel is always 'stablecoin' (see
+        initialKePayoutPayload).
+      */}
       <div className="payout-field-grid">
         <h2 className="payout-panel-section-title sm:col-span-2">
           Kenya payout method
         </h2>
         <p className="payout-panel-section-desc sm:col-span-2">
-          Debit your KES wallet via M-Pesa, bank transfer, or convert out
-          to USDT/USDC.
+          Convert your KES wallet out to USDT or USDC.
         </p>
-
-        <div className="sm:col-span-2 flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className={`dash-btn-outline ${kePayload.channel === 'momo' ? 'ring-2 ring-(--color-primary)' : ''}`}
-            onClick={() => {
-              setKePayload((previous) => ({ ...previous, channel: 'momo' }))
-              setStablecoinQuote(null)
-            }}
-          >
-            M-Pesa
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className={`dash-btn-outline ${kePayload.channel === 'bank' ? 'ring-2 ring-(--color-primary)' : ''}`}
-            onClick={() => {
-              setKePayload((previous) => ({ ...previous, channel: 'bank' }))
-              setStablecoinQuote(null)
-              setNuvionPayload((previous) => ({
-                ...previous,
-                currency: 'KES',
-                destinationType: 'kes_bank',
-                amount: kePayload.amount || previous.amount,
-              }))
-            }}
-          >
-            Bank transfer
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className={`dash-btn-outline ${kePayload.channel === 'stablecoin' ? 'ring-2 ring-(--color-primary)' : ''}`}
-            onClick={() => {
-              setKePayload((previous) => ({
-                ...previous,
-                channel: 'stablecoin',
-              }))
-              setStablecoinQuote(null)
-            }}
-          >
-            USDT / USDC
-          </Button>
-        </div>
       </div>
 
       {kePayload.channel === 'bank' ? (

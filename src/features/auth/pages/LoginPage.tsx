@@ -161,7 +161,7 @@ export function LoginPage() {
               </label>
               <Link
                 to="/forgot-password"
-                className="[font-family:var(--font-body)] text-xs font-medium text-[#c58b6b] transition hover:text-[#a97659]"
+                className="[font-family:var(--font-body)] text-xs font-medium text-(--auth-link) transition hover:text-(--auth-link-hover)"
               >
                 Forgot password?
               </Link>
@@ -189,7 +189,7 @@ export function LoginPage() {
             Don&apos;t have an account?{' '}
             <Link
               to="/signup"
-              className="font-semibold text-[#c58b6b] transition hover:text-[#a97659]"
+              className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
             >
               Create one
             </Link>

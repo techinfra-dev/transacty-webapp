@@ -154,6 +154,8 @@
   --auth-surface-border: rgba(45, 50, 55, 0.12);
   --auth-surface-text: #2d3237;
   --auth-surface-muted: #566167;
+  --auth-link: #a96947;
+  --auth-link-hover: #8d5233;
   --auth-input-bg: #ffffff;
   --auth-input-border: #2d3237;
 
@@ -266,7 +268,9 @@
   --auth-surface-bg: #1a1512;
   --auth-surface-border: rgba(243, 232, 214, 0.1);
   --auth-surface-text: #f3e8d6;
-  --auth-surface-muted: #9d8f82;
+  --auth-surface-muted: #bfb3a7;
+  --auth-link: #e5a885;
+  --auth-link-hover: #f2c0a3;
   --auth-input-bg: #211c18;
   --auth-input-border: rgba(243, 232, 214, 0.2);
 
@@ -5766,6 +5770,10 @@ button.dashboard-wallet-tab {
   flex-shrink: 0;
   font: 500 12px var(--font-body);
   color: var(--dash-fg-subtle);
+}
+
+[data-theme='dark'] .tx-history-page-size-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23bfb3a7' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .tx-history-pager {

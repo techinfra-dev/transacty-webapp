@@ -123,7 +123,7 @@ export function PayoutWalletStep({
                           : payoutRail === 'cad'
                             ? `${CANADA_PAYOUT_CURRENCY} wallet · bank / Interac / bill payout`
                             : payoutRail === 'kes'
-                              ? `${KENYA_PAYOUT_CURRENCY} wallet · M-Pesa / bank transfer`
+                              ? `${KENYA_PAYOUT_CURRENCY} wallet · USDT / USDC payout`
                               : payoutRail === 'nuvion'
                                 ? `${code} wallet · payout`
                             : walletSubtitle(wallet)

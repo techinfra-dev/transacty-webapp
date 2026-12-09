@@ -6,6 +6,7 @@ const SETTINGS_TAB_IDS = new Set<SettingsTabId>([
   'profile',
   'security',
   'markets',
+  'fees',
   'business-preference',
   'settlement-accounts',
   'team',
@@ -13,7 +14,6 @@ const SETTINGS_TAB_IDS = new Set<SettingsTabId>([
   'whitelisted-ip-addresses',
   'reconciliation-report',
   'account-statement',
-  'fees',
   'api-keys',
   'webhooks',
 ])
