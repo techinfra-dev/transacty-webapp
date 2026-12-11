@@ -45,16 +45,6 @@ export const dashboardMenuSections: DashboardNavSection[] = [
     items: [{ label: 'Customers', to: '/dashboard/customers' }],
   },
   {
-    title: 'Reports',
-    items: [
-      {
-        label: 'Reconciliation',
-        to: '/dashboard/settings',
-        search: { tab: 'reconciliation-report' },
-      },
-    ],
-  },
-  {
     title: 'Settings',
     items: [{ label: 'Settings', to: '/dashboard/settings' }],
   },

@@ -11346,3 +11346,15 @@ button.dashboard-wallet-tab {
     animation: none !important;
   }
 }
+
+/* Amount step: the KES→stablecoin rate card is replaced by the summary row,
+   so only the coin picker and its warnings remain here. */
+.kes-quote-bare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kes-quote-bare .kes-quote-coins {
+  align-self: flex-start;
+}

@@ -37,8 +37,12 @@ type KesStablecoinQuoteCardProps = {
    */
   notice?: string | null
   setStablecoinQuote: (quote: KeStablecoinQuote | null) => void
-  /** `full` on the amount step (with coin picker), `compact` on later steps. */
-  variant?: 'full' | 'compact'
+  /**
+   * `full` / `compact` render the rate card. `bare` keeps the quote engine and
+   * the coin picker but drops the card itself — the amount step shows the
+   * converted figure in the summary sidebar instead.
+   */
+  variant?: 'full' | 'compact' | 'bare'
 }
 
 function msUntilRefresh(quote: KeStablecoinQuote | undefined) {
@@ -309,6 +313,64 @@ export function KesStablecoinQuoteCard({
         : isBelowMinimum || notice
           ? 'warning'
           : 'live'
+
+  if (variant === 'bare') {
+    const warning =
+      (trimmedAmount && blockedReason) ||
+      notice ||
+      (isBelowMinimum
+        ? `After the network fee this is under the ${KE_STABLECOIN_MIN_RECEIVED} ${currency} minimum and will be refused. Increase the amount.`
+        : null)
+
+    return (
+      <div className="kes-quote-bare">
+        {onCurrencyChange ? (
+          <div
+            className="kes-quote-coins"
+            role="radiogroup"
+            aria-label="Stablecoin"
+            style={{ '--kes-coin-index': COINS.indexOf(currency) } as CSSProperties}
+          >
+            <span className="kes-quote-coins-thumb" aria-hidden />
+            {COINS.map((coin) => (
+              <button
+                key={coin}
+                type="button"
+                role="radio"
+                aria-checked={currency === coin}
+                className={`kes-quote-coin ${currency === coin ? 'kes-quote-coin--active' : ''}`}
+                onClick={() => onCurrencyChange(coin)}
+              >
+                {coin}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <p className="payout-field-hint">
+          Sent on {stablecoinNetworkLabel(currency)} · network fee ≈ {approxFee}{' '}
+          {currency} · recipient must get at least {KE_STABLECOIN_MIN_RECEIVED}{' '}
+          {currency}
+          {approxMinKes !== null
+            ? `, so send ${formatPayoutMoney(KENYA_PAYOUT_CURRENCY, String(approxMinKes))} or more`
+            : ''}
+          .
+        </p>
+
+        {quoteQuery.isError && enabled && !quote ? (
+          <p className="payout-alert payout-alert--inline" role="alert">
+            {quoteQuery.error.message || 'Unable to get a rate right now.'}
+          </p>
+        ) : null}
+
+        {warning ? (
+          <p className="payout-alert payout-alert--inline" role="status">
+            {warning}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
 
   return (
     <section

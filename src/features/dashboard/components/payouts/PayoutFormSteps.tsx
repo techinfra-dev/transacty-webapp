@@ -317,6 +317,7 @@ export function PayoutFormSteps({
               {payoutRail === 'kes' && kePayload.channel === 'stablecoin' ? (
                 <div className="mt-4">
                   <KesStablecoinQuoteCard
+                    variant="bare"
                     amount={kePayload.amount}
                     currency={kePayload.stablecoinCurrency}
                     onCurrencyChange={(coin: KeStablecoinCurrency) =>

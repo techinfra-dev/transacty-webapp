@@ -114,6 +114,11 @@ export function PayoutPinnedSummary({
         kePayload.stablecoinCurrency,
       )
     : null
+  const rateNumber = Number(stablecoinQuote?.rate)
+  const stablecoinRate =
+    isStablecoinPayout && Number.isFinite(rateNumber) && rateNumber > 0
+      ? rateNumber.toLocaleString('en-US', { maximumFractionDigits: 2 })
+      : null
 
   const activeAmount =
     payoutRail === 'eur'
@@ -244,6 +249,9 @@ export function PayoutPinnedSummary({
           {receivedAmount !== null ? (
             <p className="payout-summary-value payout-summary-value--muted">
               After the network fee
+              {stablecoinRate
+                ? ` · 1 ${kePayload.stablecoinCurrency} = ${stablecoinRate} KES`
+                : ''}
             </p>
           ) : null}
         </div>
