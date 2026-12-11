@@ -20,6 +20,8 @@ const businessProfileSchema = z
 
 export const profileResponseSchema = z.object({
   merchantId: z.string().min(1),
+  /** Section F: cleared by the backend once an admin approves the account. */
+  approvalRequired: z.boolean().optional(),
   /** Human-readable slug for UI only — not used in API paths yet. */
   merchantSlug: z.string().min(1).optional(),
   businessName: z.string().min(1),

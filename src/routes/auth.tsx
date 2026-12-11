@@ -4,6 +4,12 @@ import { useBrandLogoPath } from '../theme/useBrandLogo.ts'
 import { Route as rootRoute } from './__root.tsx'
 
 function resolveAuthHeading(pathname: string) {
+  if (pathname === '/request-access') {
+    return {
+      title: 'Request access',
+      subtitle: 'Transacty accounts are invite-only',
+    }
+  }
   if (pathname === '/signup') {
     return {
       title: 'Create account',

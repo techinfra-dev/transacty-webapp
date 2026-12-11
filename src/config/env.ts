@@ -15,6 +15,21 @@ export function getPortalApiBaseUrl() {
   return `${normalizeBaseUrl(viteBaseUrl)}/portal/`
 }
 
+/**
+ * Public API base: `{VITE_BASE_URL}/public/` — unauthenticated endpoints for
+ * access requests and invite lookups (section J). Deliberately separate from
+ * the portal base, which is session-authenticated.
+ */
+export function getPublicApiBaseUrl() {
+  const viteBaseUrl = import.meta.env.VITE_BASE_URL as string | undefined
+
+  if (!viteBaseUrl) {
+    throw new Error('Missing VITE_BASE_URL environment variable')
+  }
+
+  return `${normalizeBaseUrl(viteBaseUrl)}/public/`
+}
+
 export function getSupabaseProjectUrl() {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 

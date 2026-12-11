@@ -15,11 +15,12 @@ import {
   LogoutUnavailableError,
   logout,
 } from '../features/auth/services/authService.ts'
-import { MerchantSuspendedNotice } from '../features/dashboard/components/MerchantSuspendedNotice.tsx'
+import { AccountBlockedNotice } from '../features/dashboard/components/AccountBlockedNotice.tsx'
+import { AccountUnderReviewScreen } from '../features/dashboard/components/AccountUnderReviewScreen.tsx'
 import { useAuthNoticeStore } from '../store/authNoticeStore.ts'
 import { useAppToastStore } from '../store/appToastStore.ts'
 import { Toast } from '../components/ui/Toast.tsx'
-import { useMerchantSuspendedStore } from '../store/merchantSuspendedStore.ts'
+import { useAccountBlockStore } from '../store/accountBlockStore.ts'
 import { PortalStepUpDialog } from '../features/auth/components/PortalStepUpDialog.tsx'
 import { PayoutPinDialog } from '../features/auth/components/PayoutPinDialog.tsx'
 import { useProfileQuery } from '../features/dashboard/hooks/useProfileQuery.ts'
@@ -74,9 +75,7 @@ export function DashboardLayout() {
     (state) => state.setEnvironment,
   )
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const isMerchantSuspended = useMerchantSuspendedStore(
-    (state) => state.isSuspended,
-  )
+  const accountBlockKind = useAccountBlockStore((state) => state.kind)
   const appToastMessage = useAppToastStore((state) => state.message)
   const appToastVariant = useAppToastStore((state) => state.variant)
   const clearAppToast = useAppToastStore((state) => state.clearToast)
@@ -322,7 +321,7 @@ export function DashboardLayout() {
     queryClient.clear()
     // Store is module-level and survives the route change, so a later sign-in
     // in this tab would otherwise land straight back on the notice.
-    useMerchantSuspendedStore.getState().clearSuspended()
+    useAccountBlockStore.getState().clearBlock()
     await navigate({ to: '/login' })
     setIsLoggingOut(false)
   }
@@ -339,6 +338,56 @@ export function DashboardLayout() {
     onLogout: () => void handleLogoutRef.current(),
   })
 
+  /**
+   * Section F. The server is the source of truth: GET /portal/me clears this
+   * once an admin approves, so prefer its answer over the stored session.
+   */
+  const approvalRequired = profileQuery.data
+    ? profileQuery.data.approvalRequired === true
+    : authUser?.approvalRequired === true
+
+  // Keep the stored session in step so a reload does not flash the dashboard.
+  useEffect(() => {
+    if (!authUser || profileQuery.data?.approvalRequired === undefined) {
+      return
+    }
+    if (authUser.approvalRequired !== profileQuery.data.approvalRequired) {
+      updateAuthSessionUser({
+        approvalRequired: profileQuery.data.approvalRequired,
+      })
+    }
+  }, [authUser, profileQuery.data?.approvalRequired])
+
+  // Approval lands out-of-band, so re-check when the tab comes back.
+  useEffect(() => {
+    if (!approvalRequired) {
+      return
+    }
+    const recheck = () => {
+      if (document.visibilityState === 'visible') {
+        void profileQuery.refetch()
+      }
+    }
+    document.addEventListener('visibilitychange', recheck)
+    window.addEventListener('focus', recheck)
+    return () => {
+      document.removeEventListener('visibilitychange', recheck)
+      window.removeEventListener('focus', recheck)
+    }
+  }, [approvalRequired, profileQuery])
+
+  if (approvalRequired) {
+    return (
+      <AccountUnderReviewScreen
+        user={authUser}
+        onLogout={() => void handleLogout()}
+        isLoggingOut={isLoggingOut}
+        onRecheck={() => void profileQuery.refetch()}
+        isRechecking={profileQuery.isFetching}
+      />
+    )
+  }
+
   return (
     <section className="h-screen bg-(--color-background)">
       {appToastMessage ? (
@@ -349,8 +398,8 @@ export function DashboardLayout() {
           onClose={clearAppToast}
         />
       ) : null}
-      {isMerchantSuspended ? (
-        <MerchantSuspendedNotice
+      {accountBlockKind ? (
+        <AccountBlockedNotice
           onLogout={() => void handleLogout()}
           isLoggingOut={isLoggingOut}
         />

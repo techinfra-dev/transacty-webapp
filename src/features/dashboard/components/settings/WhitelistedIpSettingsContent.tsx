@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useIpAllowlistPrefillStore } from '../../../../store/ipAllowlistPrefillStore.ts'
 import { Input } from '../../../../components/ui/Input.tsx'
 import { LoadingSpinner } from '../../../../components/ui/LoadingSpinner.tsx'
 import { Toast } from '../../../../components/ui/Toast.tsx'
@@ -77,14 +78,27 @@ export function WhitelistedIpSettingsContent() {
     variant: 'success' | 'error'
   } | null>(null)
 
+  /**
+   * Section I: "Allow only these IPs" hands a list over from the API-keys tab.
+   * Derived rather than pushed into state by an effect, so the pending list
+   * shows immediately without a second render pass.
+   */
+  const prefillIps = useIpAllowlistPrefillStore((state) => state.ips)
+  const pendingPrefill =
+    prefillIps && prefillIps.length > 0 ? [...new Set(prefillIps)] : null
+
   const activeDraft = draft && draft.source === rulesQuery.data ? draft : null
   const enabled = activeDraft
     ? activeDraft.enabled
-    : (rulesQuery.data?.enabled ?? false)
+    : pendingPrefill
+      ? true
+      : (rulesQuery.data?.enabled ?? false)
   const enforceMode = activeDraft
     ? activeDraft.enforceMode
     : (rulesQuery.data?.enforceMode ?? 'strict')
-  const cidrs = activeDraft ? activeDraft.cidrs : (rulesQuery.data?.cidrs ?? [])
+  const cidrs = activeDraft
+    ? activeDraft.cidrs
+    : (pendingPrefill ?? rulesQuery.data?.cidrs ?? [])
   const notes = activeDraft
     ? activeDraft.notes
     : (rulesQuery.data?.notes?.trim() ?? '')
@@ -104,10 +118,10 @@ export function WhitelistedIpSettingsContent() {
               notes: prev.notes,
             }
           : {
-              enabled: rulesQuery.data?.enabled ?? false,
-              enforceMode: rulesQuery.data?.enforceMode ?? 'strict',
-              cidrs: rulesQuery.data?.cidrs ?? [],
-              notes: rulesQuery.data?.notes?.trim() ?? '',
+              enabled,
+              enforceMode,
+              cidrs,
+              notes,
             }
       return {
         ...currentDraft,
@@ -115,6 +129,8 @@ export function WhitelistedIpSettingsContent() {
         source: rulesQuery.data,
       }
     })
+    // Now captured in the draft; stop deriving it.
+    useIpAllowlistPrefillStore.getState().consumePrefill()
   }
 
   function handleAddCidr() {

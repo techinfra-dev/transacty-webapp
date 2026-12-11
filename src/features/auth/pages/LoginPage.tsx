@@ -11,8 +11,8 @@ import {
 } from '../hooks/useAuthMutations.ts'
 import { EmailNotVerifiedError } from '../services/authService.ts'
 import { useAuthNoticeStore } from '../../../store/authNoticeStore.ts'
-import { useMerchantSuspendedStore } from '../../../store/merchantSuspendedStore.ts'
-import { MerchantSuspendedNotice } from '../../dashboard/components/MerchantSuspendedNotice.tsx'
+import { useAccountBlockStore } from '../../../store/accountBlockStore.ts'
+import { AccountBlockedNotice } from '../../dashboard/components/AccountBlockedNotice.tsx'
 import {
   getLoginFormErrorMessage,
   loginRequestSchema,
@@ -32,9 +32,7 @@ export function LoginPage() {
     useAuthNoticeStore.getState().clearNotice()
   }, [])
 
-  const isMerchantSuspended = useMerchantSuspendedStore(
-    (state) => state.isSuspended,
-  )
+  const accountBlockKind = useAccountBlockStore((state) => state.kind)
   const [step, setStep] = useState<LoginStep>('credentials')
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [mfaEmailHint, setMfaEmailHint] = useState<string | null>(null)
@@ -122,9 +120,10 @@ export function LoginPage() {
 
   const isBusy = loginMutation.isPending || mfaVerifyMutation.isPending
 
-  // Spec D: a suspended merchant must not be looped back to the login form.
-  if (isMerchantSuspended) {
-    return <MerchantSuspendedNotice />
+  // Sections D and G: a suspended merchant or a blocked network must not be
+  // looped back to the login form.
+  if (accountBlockKind) {
+    return <AccountBlockedNotice />
   }
 
   return (

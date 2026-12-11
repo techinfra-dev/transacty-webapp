@@ -10,6 +10,8 @@ export interface AuthSessionUser {
   role: string
   merchantName: string
   needsActivation: boolean
+  /** Section F: true while the account is pending admin approval. */
+  approvalRequired: boolean
   mfaEnabled: boolean
   mfaSetupRequired: boolean
   payoutPinConfigured: boolean
@@ -33,6 +35,7 @@ export function storeAuthSession(payload: AuthSessionResponse) {
       role: payload.role,
       merchantName: payload.merchant.businessName ?? payload.merchant.name,
       needsActivation: payload.needsActivation,
+      approvalRequired: payload.approvalRequired ?? false,
       mfaEnabled: payload.mfaEnabled ?? false,
       mfaSetupRequired: payload.mfaSetupRequired ?? false,
       payoutPinConfigured: payload.payoutPinConfigured ?? false,
@@ -72,6 +75,8 @@ function parseAuthUser(rawUser: string): AuthSessionUser | null {
         role: parsedUser.role,
         merchantName: parsedUser.merchantName,
         needsActivation: parsedUser.needsActivation,
+        // Absent in sessions stored before section F shipped.
+        approvalRequired: Boolean(parsedUser.approvalRequired),
         mfaEnabled: Boolean(parsedUser.mfaEnabled),
         mfaSetupRequired: Boolean(parsedUser.mfaSetupRequired),
         payoutPinConfigured: Boolean(parsedUser.payoutPinConfigured),
@@ -120,6 +125,7 @@ export function updateAuthSessionUser(
       | 'email'
       | 'mfaEnabled'
       | 'mfaSetupRequired'
+      | 'approvalRequired'
       | 'payoutPinConfigured'
       | 'payoutPinSetupRequired'
       | 'merchantSlug'

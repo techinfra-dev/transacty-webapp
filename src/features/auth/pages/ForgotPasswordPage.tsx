@@ -4,6 +4,8 @@ import { Button } from '../../../components/ui/Button.tsx'
 import { Input } from '../../../components/ui/Input.tsx'
 import { Toast } from '../../../components/ui/Toast.tsx'
 import { useForgotPasswordMutation } from '../hooks/useAuthMutations.ts'
+import { TurnstileWidget } from '../../../components/ui/TurnstileWidget.tsx'
+import { isTurnstileEnabled } from '../../../utils/turnstile.ts'
 import {
   forgotPasswordRequestSchema,
   getForgotPasswordFormErrorMessage,
@@ -14,6 +16,10 @@ export function ForgotPasswordPage() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null)
   const requestInFlightRef = useRef(false)
   const forgotMutation = useForgotPasswordMutation()
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  // Bumped after every response: a Turnstile token works once.
+  const [captchaResetSignal, setCaptchaResetSignal] = useState(0)
+  const captchaRequired = isTurnstileEnabled()
 
   const handleSubmit: NonNullable<ComponentProps<'form'>['onSubmit']> = async (
     event,
@@ -35,7 +41,10 @@ export function ForgotPasswordPage() {
 
     requestInFlightRef.current = true
     try {
-      const result = await forgotMutation.mutateAsync(parsed.data)
+      const result = await forgotMutation.mutateAsync({
+        ...parsed.data,
+        ...(captchaToken ? { captchaToken } : {}),
+      })
       setInfoMessage(result.message)
     } catch (error) {
       setErrorMessage(
@@ -44,6 +53,8 @@ export function ForgotPasswordPage() {
           : 'Unable to send reset instructions. Please try again.',
       )
     } finally {
+      // The token is spent whether the call succeeded or not.
+      setCaptchaResetSignal((value) => value + 1)
       requestInFlightRef.current = false
     }
   }
@@ -72,7 +83,18 @@ export function ForgotPasswordPage() {
           />
         </div>
 
-        <Button type="submit" className="w-full" disabled={forgotMutation.isPending}>
+        <TurnstileWidget
+          onToken={setCaptchaToken}
+          resetSignal={captchaResetSignal}
+        />
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={
+            forgotMutation.isPending || (captchaRequired && !captchaToken)
+          }
+        >
           {forgotMutation.isPending ? (
             <span className="inline-flex items-center gap-2">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--color-background)/40 border-t-(--color-background)" />

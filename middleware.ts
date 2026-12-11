@@ -38,7 +38,9 @@ function buildCsp(): string {
   return [
     "default-src 'self'",
     // No inline scripts: the theme bootstrap lives in /theme-init.js.
-    "script-src 'self'",
+    // Turnstile (section E) loads its script and renders the challenge in an
+    // iframe, both from this origin.
+    "script-src 'self' https://challenges.cloudflare.com",
     // React and Tailwind set styles via CSSOM and style attributes; dropping
     // 'unsafe-inline' here breaks rendering and buys little, since inline
     // styles cannot execute script.
@@ -53,7 +55,7 @@ function buildCsp(): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    `frame-src 'self' blob:${supabaseOrigin ? ` ${supabaseOrigin}` : ''}`,
+    `frame-src 'self' blob: https://challenges.cloudflare.com${supabaseOrigin ? ` ${supabaseOrigin}` : ''}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     'upgrade-insecure-requests',

@@ -9,7 +9,7 @@ import {
   updateAuthSessionUser,
 } from '../features/auth/services/authSession.ts'
 import { usePortalStepUpStore } from '../store/portalStepUpStore.ts'
-import { useMerchantSuspendedStore } from '../store/merchantSuspendedStore.ts'
+import { useAccountBlockStore } from '../store/accountBlockStore.ts'
 import { useAppToastStore } from '../store/appToastStore.ts'
 import {
   canAutoRetry,
@@ -64,6 +64,7 @@ export function registerPortalSecurityInterceptor(handlers: {
   onPayoutPinSetupRequired: (adminRequired: boolean) => void
   onSessionExpired: () => void
   onMerchantSuspended: () => void
+  onApprovalRequired: () => void
 }) {
   axiosInstance.interceptors.response.use(
     (response) => response,
@@ -102,13 +103,41 @@ export function registerPortalSecurityInterceptor(handlers: {
         return Promise.reject(error)
       }
 
-      // Account-level stop: every later call would fail the same way, so show
+      // Account-level stops: every later call would fail the same way, so show
       // one blocking notice instead of a per-request error on each screen.
       if (parsed.data.code === 'merchant_suspended') {
-        useMerchantSuspendedStore
+        useAccountBlockStore
           .getState()
-          .markSuspended(parsed.data.message)
+          .blockAccount('suspended', parsed.data.message)
         handlers.onMerchantSuspended()
+        return Promise.reject(error)
+      }
+
+      // Tripwire blocked this network for ~1 hour. Never retry automatically.
+      if (parsed.data.code === 'ip_blocked') {
+        useAccountBlockStore
+          .getState()
+          .blockAccount(
+            'ip_blocked',
+            parsed.data.message,
+            getRetryAfterSeconds(error),
+          )
+        handlers.onMerchantSuspended()
+        return Promise.reject(error)
+      }
+
+      // Section F: locked until an admin approves the account. Not a dead
+      // session — onboarding still works, so do NOT sign the user out.
+      if (parsed.data.code === 'account_pending_approval') {
+        updateAuthSessionUser({ approvalRequired: true })
+        handlers.onApprovalRequired()
+        return Promise.reject(error)
+      }
+
+      // Tripwire refused one request as an attack pattern. A real user should
+      // never see this, so surface it rather than swallowing it.
+      if (parsed.data.code === 'request_rejected') {
+        useAppToastStore.getState().showToast(parsed.data.message, 'error')
         return Promise.reject(error)
       }
 

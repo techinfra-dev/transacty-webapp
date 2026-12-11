@@ -9469,7 +9469,7 @@ button.dashboard-wallet-tab {
 
 .settings-dev-table-head {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1fr) 3.5rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem;
   gap: 8px;
   border-bottom: 1px solid var(--dash-hairline);
   background: var(--dash-surface-2);
@@ -9494,7 +9494,7 @@ button.dashboard-wallet-tab {
 
 .settings-dev-table-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1fr) 3.5rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem;
   gap: 8px;
   align-items: center;
   border-bottom: 1px solid var(--dash-hairline);
@@ -9502,6 +9502,30 @@ button.dashboard-wallet-tab {
   font-family: var(--font-body);
   font-size: 13px;
   color: var(--dash-fg);
+}
+
+/* Section I: the "Where this key is used" panel spans every column. */
+.settings-dev-ips-panel {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--dash-border);
+}
+
+.settings-dev-ips-btn {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--dash-fg-muted);
+  border: 1px solid var(--dash-border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-dev-ips-btn:hover {
+  color: var(--dash-fg);
+  background: var(--dash-surface-2);
 }
 
 .settings-dev-table-row:last-child {

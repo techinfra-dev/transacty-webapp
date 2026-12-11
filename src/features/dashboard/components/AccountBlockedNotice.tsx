@@ -1,35 +1,49 @@
 import { Button } from '../../../components/ui/Button.tsx'
-import { useMerchantSuspendedStore } from '../../../store/merchantSuspendedStore.ts'
+import { useAccountBlockStore } from '../../../store/accountBlockStore.ts'
+import { formatRetryAfterLabel } from '../../../api/rateLimit.ts'
 
-interface MerchantSuspendedNoticeProps {
+interface AccountBlockedNoticeProps {
   /** Omitted on the login screen, where there is no session to end. */
   onLogout?: () => void
   isLoggingOut?: boolean
   actionLabel?: string
 }
 
+const TITLES = {
+  suspended: 'Account suspended',
+  ip_blocked: 'Network temporarily blocked',
+} as const
+
 /**
- * Full-page block shown when the API reports `merchant_suspended` (403).
+ * Full-page block for account-level stops (`merchant_suspended`, `ip_blocked`).
  *
- * It deliberately covers the whole screen: while suspended, every portal call
+ * It deliberately covers the whole screen: while blocked, every portal call
  * fails the same way, so letting the user navigate and retry only produces a
  * stream of identical errors. On the login screen it replaces the form rather
  * than looping the user back to it.
  */
-export function MerchantSuspendedNotice({
+export function AccountBlockedNotice({
   onLogout,
   isLoggingOut = false,
   actionLabel = 'Sign out',
-}: MerchantSuspendedNoticeProps) {
-  const message = useMerchantSuspendedStore((state) => state.message)
+}: AccountBlockedNoticeProps) {
+  const kind = useAccountBlockStore((state) => state.kind)
+  const message = useAccountBlockStore((state) => state.message)
+  const retryAfterSeconds = useAccountBlockStore(
+    (state) => state.retryAfterSeconds,
+  )
+
+  if (!kind) {
+    return null
+  }
 
   return (
     <div
       className="fixed inset-0 z-200 flex items-center justify-center bg-(--color-background) p-6"
       role="alertdialog"
       aria-modal="true"
-      aria-labelledby="merchant-suspended-title"
-      aria-describedby="merchant-suspended-description"
+      aria-labelledby="account-blocked-title"
+      aria-describedby="account-blocked-description"
     >
       <section className="w-full max-w-md rounded-2xl border border-rose-200 bg-(--color-card) p-6 text-center shadow-lg">
         <span
@@ -42,18 +56,31 @@ export function MerchantSuspendedNotice({
         </span>
 
         <h1
-          id="merchant-suspended-title"
+          id="account-blocked-title"
           className="mt-4 [font-family:var(--font-display)] text-xl font-semibold text-(--color-foreground)"
         >
-          Account suspended
+          {TITLES[kind]}
         </h1>
 
         <p
-          id="merchant-suspended-description"
+          id="account-blocked-description"
           className="mt-2 [font-family:var(--font-body)] text-sm text-(--color-secondary)"
         >
           {message}
         </p>
+
+        {kind === 'ip_blocked' && retryAfterSeconds !== null ? (
+          <p className="mt-3 [font-family:var(--font-body)] text-sm text-(--color-secondary)">
+            Try again in about {formatRetryAfterLabel(retryAfterSeconds)}.
+          </p>
+        ) : null}
+
+        {kind === 'suspended' ? (
+          <p className="mt-4 [font-family:var(--font-body)] text-sm text-(--color-secondary)">
+            Contact support if you believe this is a mistake. Any funds in your
+            wallets remain in place.
+          </p>
+        ) : null}
 
         {onLogout ? (
           <Button

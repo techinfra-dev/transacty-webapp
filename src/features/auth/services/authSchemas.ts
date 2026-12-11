@@ -31,6 +31,10 @@ export const signupRequestSchema = z.object({
   businessName: z.string().min(1).max(200),
   email: z.email(),
   password: creationPasswordSchema,
+  /** Section E: Cloudflare Turnstile token. Omitted when the CAPTCHA is off. */
+  captchaToken: z.string().min(1).optional(),
+  /** Section J: one-time invite token from the signup link. */
+  inviteToken: z.string().min(1).optional(),
 })
 
 export const signupFormSchema = signupRequestSchema
@@ -153,6 +157,8 @@ export const authSessionResponseSchema = z.object({
   email: z.email(),
   role: z.string().min(1),
   needsActivation: z.boolean(),
+  /** Section F: onboarding only until a Transacty admin approves the account. */
+  approvalRequired: z.boolean().optional().default(false),
   mfaEnabled: z.boolean().optional().default(false),
   mfaSetupRequired: z.boolean().optional().default(false),
   payoutPinConfigured: z.boolean().optional().default(false),
@@ -169,6 +175,7 @@ export const signupVerificationRequiredResponseSchema = z.object({
   email: z.email(),
   role: z.string().min(1),
   needsActivation: z.boolean().optional(),
+  approvalRequired: z.boolean().optional(),
   mfaSetupRequired: z.boolean().optional(),
   payoutPinConfigured: z.boolean().optional(),
   payoutPinSetupRequired: z.boolean().optional(),
@@ -241,6 +248,7 @@ export const revokeSessionsResponseSchema = z.object({
 
 export const forgotPasswordRequestSchema = z.object({
   email: z.string().trim().pipe(z.email()),
+  captchaToken: z.string().min(1).optional(),
 })
 
 export function getForgotPasswordFormErrorMessage(email: string): string {
@@ -292,6 +300,7 @@ export const apiErrorSchema = z.object({
   action: z.string().optional(),
   reason: z.string().optional(),
   code: z.string().optional(),
+  approvalRequired: z.boolean().optional(),
 })
 
 export type SignupRequest = z.infer<typeof signupRequestSchema>

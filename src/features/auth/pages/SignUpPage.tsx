@@ -11,6 +11,12 @@ import {
   signupFormSchema,
 } from '../services/authSchemas.ts'
 import { getPostAuthNavigateOptions } from '../utils/postAuthNavigation.ts'
+import { TurnstileWidget } from '../../../components/ui/TurnstileWidget.tsx'
+import { isTurnstileEnabled } from '../../../utils/turnstile.ts'
+import { useQuery } from '@tanstack/react-query'
+import { Route as signupRoute } from '../../../routes/signup.tsx'
+import { lookupInvite } from '../services/publicAccessService.ts'
+import { getInviteStateMessage } from '../services/publicAccessSchemas.ts'
 
 export function SignUpPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -18,6 +24,22 @@ export function SignUpPage() {
   const [isSlugCopied, setIsSlugCopied] = useState(false)
   const navigate = useNavigate()
   const signupMutation = useSignupMutation()
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  // Bumped after every response: a Turnstile token works once.
+  const [captchaResetSignal, setCaptchaResetSignal] = useState(0)
+  const captchaRequired = isTurnstileEnabled()
+
+  // Section J: sign-up is invite-only. The token comes from the emailed link.
+  const { invite: inviteToken } = signupRoute.useSearch()
+  const inviteQuery = useQuery({
+    queryKey: ['public-invite', inviteToken],
+    queryFn: () => lookupInvite(inviteToken!),
+    enabled: Boolean(inviteToken),
+    retry: false,
+    staleTime: Infinity,
+  })
+  const invite = inviteQuery.data
+  const inviteEmail = invite?.valid ? (invite.email?.trim() ?? '') : ''
 
   const handleSubmit: NonNullable<ComponentProps<'form'>['onSubmit']> = async (
     event,
@@ -44,9 +66,12 @@ export function SignUpPage() {
     try {
       const result = await signupMutation.mutateAsync({
         businessName: parsed.data.businessName,
-        email: parsed.data.email,
+        email: inviteEmail || parsed.data.email,
         password: parsed.data.password,
+        ...(captchaToken ? { captchaToken } : {}),
+        ...(inviteToken ? { inviteToken } : {}),
       })
+      setCaptchaResetSignal((value) => value + 1)
       if (result.emailVerificationRequired) {
         await navigate({
           to: '/resend-verification',
@@ -71,6 +96,8 @@ export function SignUpPage() {
       }
       await navigate(getPostAuthNavigateOptions())
     } catch (error) {
+      // The token is spent whether the call succeeded or not.
+      setCaptchaResetSignal((value) => value + 1)
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -90,6 +117,50 @@ export function SignUpPage() {
     } catch {
       setIsSlugCopied(false)
     }
+  }
+
+  // Section J: no invite link at all — point them at Request access.
+  if (!inviteToken) {
+    return (
+      <div className="auth-form-enter space-y-4 text-center">
+        <h2 className="[font-family:var(--font-display)] text-lg font-semibold text-(--auth-surface-text)">
+          Sign-up is by invitation
+        </h2>
+        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
+          Transacty accounts are invite-only. Request access and we'll email you
+          an invitation.
+        </p>
+        <Link to="/request-access" className="dashboard-caption-link text-sm">
+          Request access
+        </Link>
+        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
+          Already have an account?{' '}
+          <Link to="/login" className="dashboard-caption-link">
+            Sign in
+          </Link>
+        </p>
+      </div>
+    )
+  }
+
+  // The link is present but the server says it is not usable.
+  if (inviteQuery.isSuccess && !invite?.valid) {
+    return (
+      <div className="auth-form-enter space-y-4 text-center">
+        <h2 className="[font-family:var(--font-display)] text-lg font-semibold text-(--auth-surface-text)">
+          Invitation unavailable
+        </h2>
+        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
+          {getInviteStateMessage(String(invite?.state ?? 'unknown'))}
+        </p>
+        <Link
+          to={invite?.state === 'used' ? '/login' : '/request-access'}
+          className="dashboard-caption-link text-sm"
+        >
+          {invite?.state === 'used' ? 'Sign in' : 'Request access'}
+        </Link>
+      </div>
+    )
   }
 
   if (welcomeSlug) {
@@ -147,6 +218,7 @@ export function SignUpPage() {
             type="text"
             autoComplete="organization"
             placeholder="Acme Inc"
+            defaultValue={invite?.businessName ?? ''}
           />
         </div>
 
@@ -163,7 +235,14 @@ export function SignUpPage() {
             type="email"
             autoComplete="email"
             placeholder="you@company.com"
+            defaultValue={inviteEmail}
+            readOnly={Boolean(inviteEmail)}
           />
+          {inviteEmail ? (
+            <p className="[font-family:var(--font-body)] text-xs leading-5 text-(--auth-surface-muted)">
+              This invitation is for {inviteEmail}.
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">
@@ -208,7 +287,18 @@ export function SignUpPage() {
           />
         </div>
 
-        <Button type="submit" className="w-full" disabled={signupMutation.isPending}>
+        <TurnstileWidget
+          onToken={setCaptchaToken}
+          resetSignal={captchaResetSignal}
+        />
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={
+            signupMutation.isPending || (captchaRequired && !captchaToken)
+          }
+        >
           {signupMutation.isPending ? (
             <span className="inline-flex items-center gap-2">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--color-background)/40 border-t-(--color-background)" />

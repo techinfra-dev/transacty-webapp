@@ -13,6 +13,8 @@ import {
   type CreateApiKeyResponse,
   type ApiKeysResponse,
   type RevokeApiKeyResponse,
+  apiKeyIpsResponseSchema,
+  type ApiKeyIpsResponse,
 } from './apiKeysSchemas.ts'
 
 function getApiKeysErrorMessage(error: unknown) {
@@ -44,6 +46,19 @@ export async function getApiKeys(): Promise<ApiKeysResponse> {
     })
 
     return apiKeysResponseSchema.parse(response.data)
+  } catch (error) {
+    throw new Error(getApiKeysErrorMessage(error))
+  }
+}
+
+/** Section I: IPs this key has been used from, newest first. */
+export async function getApiKeyIps(keyId: string): Promise<ApiKeyIpsResponse> {
+  try {
+    const response = await axiosInstance.get(
+      `me/api-keys/${encodeURIComponent(keyId)}/ips`,
+      { headers: getPortalAuthHeaders() },
+    )
+    return apiKeyIpsResponseSchema.parse(response.data)
   } catch (error) {
     throw new Error(getApiKeysErrorMessage(error))
   }

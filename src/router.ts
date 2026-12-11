@@ -6,6 +6,7 @@ import { Route as indexRoute } from './routes/index.tsx'
 import { Route as authRoute } from './routes/auth.tsx'
 import { Route as loginRoute } from './routes/login.tsx'
 import { Route as signupRoute } from './routes/signup.tsx'
+import { Route as requestAccessRoute } from './routes/request-access.tsx'
 import { Route as verifyEmailRoute } from './routes/verify-email.tsx'
 import { Route as resendVerificationRoute } from './routes/resend-verification.tsx'
 import { Route as forgotPasswordRoute } from './routes/forgot-password.tsx'
@@ -46,6 +47,7 @@ const dashboardRouteTree = dashboardRoute.addChildren([
 const authRouteTree = authRoute.addChildren([
   loginRoute,
   signupRoute,
+  requestAccessRoute,
   verifyEmailRoute,
   resendVerificationRoute,
   forgotPasswordRoute,

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Dialog } from '../../../../components/ui/Dialog.tsx'
 import { LoadingSpinner } from '../../../../components/ui/LoadingSpinner.tsx'
 import { usePortalRole } from '../../../../hooks/usePortalRole.ts'
@@ -18,6 +19,8 @@ import {
   type ApiKeyScope,
   type CreateApiKeyResponse,
 } from '../../services/apiKeysSchemas.ts'
+import { ApiKeyIpsPanel } from './ApiKeyIpsPanel.tsx'
+import { useIpAllowlistPrefillStore } from '../../../../store/ipAllowlistPrefillStore.ts'
 import { SettingsKycGate } from './SettingsKycGate.tsx'
 import { settingsFieldLabelClass } from './settingsFieldUtils.ts'
 import { DEVELOPER_DOCS_URL } from './settingsTabs.ts'
@@ -52,6 +55,8 @@ function formatScopeLabel(scope: string) {
 export function ApiKeysSettingsContent() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isLiveConfirmOpen, setIsLiveConfirmOpen] = useState(false)
+  const [expandedKeyId, setExpandedKeyId] = useState<string | null>(null)
+  const navigate = useNavigate()
   const [selectedScopes, setSelectedScopes] = useState<ApiKeyScope[]>([])
   const [createError, setCreateError] = useState<string | null>(null)
   const [createdApiKey, setCreatedApiKey] = useState<CreateApiKeyResponse | null>(null)
@@ -249,6 +254,7 @@ export function ApiKeysSettingsContent() {
             <p>Scopes</p>
             <p>Status</p>
             <p>Created</p>
+            <p>Last used</p>
             <p>Action</p>
           </div>
           <div className="settings-dev-table-body">
@@ -273,7 +279,36 @@ export function ApiKeysSettingsContent() {
                     {item.status}
                   </p>
                   <p className="settings-dev-table-muted">{formatCreatedAt(item.createdAt)}</p>
+                  <p className="settings-dev-table-muted">
+                    {item.lastUsedAt ? (
+                      <>
+                        {formatCreatedAt(item.lastUsedAt)}
+                        {item.lastUsedIp ? (
+                          <>
+                            {' from '}
+                            <span className="[font-family:ui-monospace,monospace]">
+                              {item.lastUsedIp}
+                            </span>
+                          </>
+                        ) : null}
+                      </>
+                    ) : (
+                      'Never used'
+                    )}
+                  </p>
                   <div className="settings-dev-actions">
+                    <button
+                      type="button"
+                      className="settings-dev-ips-btn"
+                      aria-expanded={expandedKeyId === item.id}
+                      onClick={() =>
+                        setExpandedKeyId((current) =>
+                          current === item.id ? null : item.id,
+                        )
+                      }
+                    >
+                      {expandedKeyId === item.id ? 'Hide IPs' : 'IPs'}
+                    </button>
                     {isRevoked ? null : (
                       <button
                         type="button"
@@ -291,6 +326,22 @@ export function ApiKeysSettingsContent() {
                       </button>
                     )}
                   </div>
+                  {expandedKeyId === item.id ? (
+                    <div className="settings-dev-ips-panel">
+                      <p className="settings-card-title">Where this key is used</p>
+                      <ApiKeyIpsPanel
+                        keyId={item.id}
+                        canEditIpRules={isAdmin}
+                        onAllowOnlyTheseIps={(ips) => {
+                          useIpAllowlistPrefillStore.getState().setPrefill(ips)
+                          void navigate({
+                            to: '/dashboard/settings',
+                            search: { tab: 'whitelisted-ip-addresses' },
+                          })
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               )
             })}

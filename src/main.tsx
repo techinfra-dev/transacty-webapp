@@ -35,6 +35,8 @@ registerPortalSecurityInterceptor({
   },
   // The notice renders over the dashboard shell; no navigation needed.
   onMerchantSuspended: () => {},
+  // Same: the "Account under review" screen replaces the shell in place.
+  onApprovalRequired: () => {},
 })
 
 createRoot(document.getElementById('root')!).render(
