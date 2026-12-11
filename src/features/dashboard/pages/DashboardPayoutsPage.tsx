@@ -276,6 +276,7 @@ export function DashboardPayoutsPage() {
               ngnPayload={flow.ngnPayload}
               cadPayload={flow.cadPayload}
               kePayload={flow.kePayload}
+              stablecoinQuote={flow.stablecoinQuote}
               vnPayload={flow.vnPayload}
               nuvionPayload={flow.nuvionPayload}
               formattedPreviewAmount={flow.formattedPreviewAmount}

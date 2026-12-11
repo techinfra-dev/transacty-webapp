@@ -184,5 +184,41 @@ export const KE_STABLECOIN_APPROX_NETWORK_FEE: Record<KeStablecoinCurrency, numb
   USDC: 6.5,
 }
 
+/**
+ * What the recipient actually gets: the quote's destination amount is before
+ * the on-chain send fee. Shared so the quote card and the summary can never
+ * show different numbers.
+ */
+export function getApproxReceivedAmount(
+  destinationAmount: string | null | undefined,
+  currency: KeStablecoinCurrency,
+): number | null {
+  // Number(null) and Number('') are both 0, which would render a confident
+  // "0.00" before the first quote arrives. Reject the absent cases first.
+  if (destinationAmount === null || destinationAmount === undefined) {
+    return null
+  }
+  const trimmed = String(destinationAmount).trim()
+  if (!trimmed) {
+    return null
+  }
+  const gross = Number(trimmed)
+  if (!Number.isFinite(gross)) {
+    return null
+  }
+  return Math.max(0, gross - KE_STABLECOIN_APPROX_NETWORK_FEE[currency])
+}
+
+/** Grouped coin amount, e.g. "48.21". */
+export function formatStablecoinAmount(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === '') return '—'
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return String(value)
+  return n.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 6,
+  })
+}
+
 /** React Query key prefix for live KES → stablecoin quotes. */
 export const KE_STABLECOIN_QUOTE_QUERY_KEY = ['ke-stablecoin-quote'] as const

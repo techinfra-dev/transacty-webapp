@@ -7,6 +7,8 @@ import {
   KE_STABLECOIN_APPROX_NETWORK_FEE,
   KE_STABLECOIN_QUOTE_QUERY_KEY,
   KE_STABLECOIN_MIN_RECEIVED,
+  formatStablecoinAmount,
+  getApproxReceivedAmount,
   stablecoinNetworkLabel,
   type KeStablecoinCurrency,
   type KeStablecoinQuote,
@@ -51,16 +53,6 @@ function formatCountdown(ms: number) {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
-
-function formatCoinAmount(value: string | undefined) {
-  if (!value) return '—'
-  const n = Number(value)
-  if (!Number.isFinite(n)) return value
-  return n.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
-  })
 }
 
 function formatRate(rate: string | null | undefined) {
@@ -157,8 +149,7 @@ export function KesStablecoinQuoteCard({
   const approxMinSend = KE_STABLECOIN_APPROX_MIN_SEND[currency]
   const approxFee = KE_STABLECOIN_APPROX_NETWORK_FEE[currency]
   // destinationAmount is before the on-chain send fee; estimate what arrives.
-  const grossNumber = Number(quote?.destinationAmount)
-  const approxNet = Number.isFinite(grossNumber) ? grossNumber - approxFee : null
+  const approxNet = getApproxReceivedAmount(quote?.destinationAmount, currency)
   const isBelowMinimum = approxNet !== null && approxNet < KE_STABLECOIN_MIN_RECEIVED
   const rateNumber = Number(quote?.rate)
   const approxMinKes =
@@ -283,13 +274,13 @@ export function KesStablecoinQuoteCard({
           <span className="kes-quote-receive" key={quote.quoteId}>
             {approxNet !== null ? '≈ ' : ''}
             {approxNet !== null
-              ? formatCoinAmount(String(Math.max(0, approxNet)))
-              : formatCoinAmount(quote.destinationAmount)}
+              ? formatStablecoinAmount(String(Math.max(0, approxNet)))
+              : formatStablecoinAmount(quote.destinationAmount)}
             <span className="kes-quote-receive-coin">{currency}</span>
           </span>
         </div>
         <p className="kes-quote-gross">
-          {formatCoinAmount(quote.destinationAmount)} {currency} before the ≈ {approxFee}{' '}
+          {formatStablecoinAmount(quote.destinationAmount)} {currency} before the ≈ {approxFee}{' '}
           {currency} network fee
         </p>
         {notice ? (

@@ -5,6 +5,11 @@ import type { BrPayoutFormPayload } from '../../services/brPayoutFormTypes.ts'
 import type { NgnPayoutFormPayload } from '../../services/ngnPayoutSchemas.ts'
 import type { CadPayoutFormPayload } from '../../services/cadPayoutSchemas.ts'
 import type { KePayoutFormPayload } from '../../services/kePayoutSchemas.ts'
+import {
+  formatStablecoinAmount,
+  getApproxReceivedAmount,
+  type KeStablecoinQuote,
+} from '../../services/keStablecoinPayoutSchemas.ts'
 import type { VnPayoutFormPayload } from '../../services/vnPayoutSchemas.ts'
 import { VIETNAM_PAYOUT_CURRENCY } from '../../utils/vietnamMarket.ts'
 import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas.ts'
@@ -34,6 +39,8 @@ interface PayoutPinnedSummaryProps {
   ngnPayload: NgnPayoutFormPayload
   cadPayload: CadPayoutFormPayload
   kePayload: KePayoutFormPayload
+  /** Live KES → stablecoin quote, when that channel is selected. */
+  stablecoinQuote?: KeStablecoinQuote | null
   vnPayload: VnPayoutFormPayload
   nuvionPayload: NuvionPayoutFormPayload
   formattedPreviewAmount: string
@@ -53,6 +60,7 @@ export function PayoutPinnedSummary({
   ngnPayload,
   cadPayload,
   kePayload,
+  stablecoinQuote = null,
   vnPayload,
   nuvionPayload,
   formattedPreviewAmount,
@@ -92,6 +100,19 @@ export function PayoutPinnedSummary({
 
   const walletLabel = selectedWallet
     ? getCurrencyFullName(selectedWallet.currency.trim().toUpperCase())
+    : null
+
+  /**
+   * KES → stablecoin: the converted amount otherwise only appears in the quote
+   * card further down the page, which is below the fold on the amount step.
+   */
+  const isStablecoinPayout =
+    payoutRail === 'kes' && kePayload.channel === 'stablecoin'
+  const receivedAmount = isStablecoinPayout
+    ? getApproxReceivedAmount(
+        stablecoinQuote?.destinationAmount,
+        kePayload.stablecoinCurrency,
+      )
     : null
 
   const activeAmount =
@@ -203,6 +224,30 @@ export function PayoutPinnedSummary({
           </p>
         ) : null}
       </div>
+
+      {isStablecoinPayout ? (
+        <div className="payout-summary-row">
+          <p className="payout-summary-label">They receive</p>
+          <p
+            className={
+              receivedAmount !== null
+                ? 'payout-summary-value payout-summary-value--receive'
+                : 'payout-summary-value payout-summary-value--placeholder'
+            }
+          >
+            {receivedAmount !== null
+              ? `≈ ${formatStablecoinAmount(receivedAmount)} ${kePayload.stablecoinCurrency}`
+              : activeAmount.trim()
+                ? 'Getting rate…'
+                : 'Enter an amount'}
+          </p>
+          {receivedAmount !== null ? (
+            <p className="payout-summary-value payout-summary-value--muted">
+              After the network fee
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="payout-summary-row">
         <p className="payout-summary-label">Beneficiary</p>
