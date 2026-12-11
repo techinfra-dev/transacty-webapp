@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useDebouncedValue } from '../../../../hooks/useDebouncedValue.ts'
 import { createKeStablecoinQuote } from '../../services/keStablecoinPayoutService.ts'
@@ -14,13 +14,13 @@ import {
   type KeStablecoinQuote,
 } from '../../services/keStablecoinPayoutSchemas.ts'
 import { KENYA_PAYOUT_CURRENCY } from '../../utils/kenyaMarket.ts'
+import { StablecoinCoinPicker } from './StablecoinCoinPicker.tsx'
 import { formatPayoutMoney } from './payoutFormatters.ts'
 
 const QUOTE_DEBOUNCE_MS = 500
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/
 /** Re-quote this long before the server expiry so a submit never races it. */
 const EXPIRY_MARGIN_MS = 5_000
-const COINS: KeStablecoinCurrency[] = ['USDT', 'USDC']
 
 type KesStablecoinQuoteCardProps = {
   amount: string
@@ -186,26 +186,7 @@ export function KesStablecoinQuoteCard({
     variant === 'full' && onCurrencyChange ? (
       <div className="kes-quote-head">
         {liveBadge}
-        <div
-          className="kes-quote-coins"
-          role="radiogroup"
-          aria-label="Stablecoin"
-          style={{ '--kes-coin-index': COINS.indexOf(currency) } as CSSProperties}
-        >
-          <span className="kes-quote-coins-thumb" aria-hidden />
-          {COINS.map((coin) => (
-            <button
-              key={coin}
-              type="button"
-              role="radio"
-              aria-checked={currency === coin}
-              className={`kes-quote-coin ${currency === coin ? 'kes-quote-coin--active' : ''}`}
-              onClick={() => onCurrencyChange(coin)}
-            >
-              {coin}
-            </button>
-          ))}
-        </div>
+        <StablecoinCoinPicker currency={currency} onChange={onCurrencyChange} />
       </div>
     ) : (
       <div className="kes-quote-head">
@@ -324,29 +305,6 @@ export function KesStablecoinQuoteCard({
 
     return (
       <div className="kes-quote-bare">
-        {onCurrencyChange ? (
-          <div
-            className="kes-quote-coins"
-            role="radiogroup"
-            aria-label="Stablecoin"
-            style={{ '--kes-coin-index': COINS.indexOf(currency) } as CSSProperties}
-          >
-            <span className="kes-quote-coins-thumb" aria-hidden />
-            {COINS.map((coin) => (
-              <button
-                key={coin}
-                type="button"
-                role="radio"
-                aria-checked={currency === coin}
-                className={`kes-quote-coin ${currency === coin ? 'kes-quote-coin--active' : ''}`}
-                onClick={() => onCurrencyChange(coin)}
-              >
-                {coin}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         <p className="payout-field-hint">
           Sent on {stablecoinNetworkLabel(currency)} · network fee ≈ {approxFee}{' '}
           {currency} · recipient must get at least {KE_STABLECOIN_MIN_RECEIVED}{' '}

@@ -11,10 +11,8 @@ import type { NuvionPayoutFormPayload } from '../../services/nuvionPayoutSchemas
 import type { KeStablecoinQuote } from '../../services/keStablecoinPayoutSchemas.ts'
 import { KesBeneficiaryFields } from './KesBeneficiaryFields.tsx'
 import { KesStablecoinQuoteCard } from './KesStablecoinQuoteCard.tsx'
-import {
-  stablecoinNetworkLabel,
-  type KeStablecoinCurrency,
-} from '../../services/keStablecoinPayoutSchemas.ts'
+import { StablecoinCoinPicker } from './StablecoinCoinPicker.tsx'
+import { stablecoinNetworkLabel } from '../../services/keStablecoinPayoutSchemas.ts'
 import { VnBeneficiaryFields } from './VnBeneficiaryFields.tsx'
 import { NuvionBeneficiaryFields } from './NuvionBeneficiaryFields.tsx'
 import { useKePayoutFeeQuoteQuery } from '../../hooks/useKePayoutMutations.ts'
@@ -310,6 +308,20 @@ export function PayoutFormSteps({
                 availableLabel={formattedWalletBalance}
                 caption={amountPocketCaption}
                 integerOnly={payoutRail === 'vnd'}
+                headerAction={
+                  payoutRail === 'kes' &&
+                  kePayload.channel === 'stablecoin' ? (
+                    <StablecoinCoinPicker
+                      currency={kePayload.stablecoinCurrency}
+                      onChange={(coin) =>
+                        setKePayload((previousPayload) => ({
+                          ...previousPayload,
+                          stablecoinCurrency: coin,
+                        }))
+                      }
+                    />
+                  ) : null
+                }
               />
               {amountFootnote ? (
                 <p className="payout-field-hint mt-3">{amountFootnote}</p>
@@ -320,12 +332,6 @@ export function PayoutFormSteps({
                     variant="bare"
                     amount={kePayload.amount}
                     currency={kePayload.stablecoinCurrency}
-                    onCurrencyChange={(coin: KeStablecoinCurrency) =>
-                      setKePayload((previousPayload) => ({
-                        ...previousPayload,
-                        stablecoinCurrency: coin,
-                      }))
-                    }
                     blockedReason={
                       !Number.isFinite(Number(kePayload.amount))
                         ? 'Enter a valid amount to see the rate.'

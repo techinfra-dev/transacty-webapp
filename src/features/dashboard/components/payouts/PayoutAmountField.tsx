@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 interface PayoutAmountFieldProps {
   currency: string
   value: string
@@ -8,6 +10,8 @@ interface PayoutAmountFieldProps {
   caption?: string
   /** Zero-decimal currencies (VND): digits only, no decimal point. */
   integerOnly?: boolean
+  /** Pinned to the card's top-right, e.g. the USDT/USDC picker. */
+  headerAction?: ReactNode
 }
 
 /** Keeps typing to a single well-formed decimal without fighting the caret. */
@@ -40,12 +44,17 @@ export function PayoutAmountField({
   availableLabel,
   caption,
   integerOnly = false,
+  headerAction,
 }: PayoutAmountFieldProps) {
   const canUseMax = maximumAmount !== undefined && maximumAmount > 0
   const placeholder = integerOnly ? '0' : '0.00'
 
   return (
     <div className="payout-amount">
+      {headerAction ? (
+        <div className="payout-amount-action">{headerAction}</div>
+      ) : null}
+
       <span className="payout-amount-eyebrow">You send</span>
 
       <div className="payout-amount-entry">

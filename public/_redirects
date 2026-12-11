@@ -1,0 +1,6 @@
+# SPA fallback for Cloudflare Pages.
+# Without this, a hard refresh or direct link to a client-side route such as
+# /dashboard/payouts is looked up as a static file and 404s. vercel.json does
+# the same job on Vercel; Cloudflare ignores it.
+# Must stay last so real assets (/assets/*, /fonts/*) are served first.
+/*    /index.html   200

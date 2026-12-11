@@ -6312,6 +6312,7 @@ button.dashboard-wallet-tab {
 }
 
 .payout-amount {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11357,4 +11358,21 @@ button.dashboard-wallet-tab {
 
 .kes-quote-bare .kes-quote-coins {
   align-self: flex-start;
+}
+
+/* Top-right slot in the amount card (e.g. the USDT/USDC picker), so the
+   choice sits next to the figure it changes. */
+.payout-amount-action {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+
+@media (max-width: 480px) {
+  .payout-amount-action {
+    position: static;
+    align-self: flex-end;
+    margin-bottom: -6px;
+  }
 }
