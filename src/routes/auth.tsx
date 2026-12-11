@@ -7,7 +7,7 @@ function resolveAuthHeading(pathname: string) {
   if (pathname === '/request-access') {
     return {
       title: 'Request access',
-      subtitle: 'Transacty accounts are invite-only',
+      subtitle: '',
     }
   }
   if (pathname === '/signup') {
@@ -103,9 +103,11 @@ function AuthRouteLayout() {
                 <p className="[font-family:var(--font-display)] text-2xl font-semibold tracking-tight text-(--auth-surface-text)">
                   {title}
                 </p>
-                <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
-                  {subtitle}
-                </p>
+                {subtitle ? (
+                  <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
+                    {subtitle}
+                  </p>
+                ) : null}
               </header>
               <Outlet />
             </div>

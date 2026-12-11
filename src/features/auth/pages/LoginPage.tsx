@@ -187,10 +187,10 @@ export function LoginPage() {
           <p className="pt-1 text-center [font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
             Don&apos;t have an account?{' '}
             <Link
-              to="/signup"
+              to="/request-access"
               className="font-semibold text-(--auth-link) transition hover:text-(--auth-link-hover)"
             >
-              Create one
+              Request access
             </Link>
           </p>
         </form>

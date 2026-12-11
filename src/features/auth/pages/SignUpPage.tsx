@@ -119,30 +119,6 @@ export function SignUpPage() {
     }
   }
 
-  // Section J: no invite link at all — point them at Request access.
-  if (!inviteToken) {
-    return (
-      <div className="auth-form-enter space-y-4 text-center">
-        <h2 className="[font-family:var(--font-display)] text-lg font-semibold text-(--auth-surface-text)">
-          Sign-up is by invitation
-        </h2>
-        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
-          Transacty accounts are invite-only. Request access and we'll email you
-          an invitation.
-        </p>
-        <Link to="/request-access" className="dashboard-caption-link text-sm">
-          Request access
-        </Link>
-        <p className="[font-family:var(--font-body)] text-sm text-(--auth-surface-muted)">
-          Already have an account?{' '}
-          <Link to="/login" className="dashboard-caption-link">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    )
-  }
-
   // The link is present but the server says it is not usable.
   if (inviteQuery.isSuccess && !invite?.valid) {
     return (
