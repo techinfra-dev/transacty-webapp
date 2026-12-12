@@ -1,0 +1,17 @@
+// Cloudflare Workers (static assets) config for the dashboard SPA.
+//
+// Without "single-page-application", a refresh or direct link to a
+// client-side route such as /dashboard has no matching file in dist/ and
+// Cloudflare answers 404. With it, unknown paths get index.html and the
+// router takes over. Real files (/assets/*, /fonts/*) are still served as-is.
+//
+// "name" must match the Worker's name in the Cloudflare dashboard
+// (Workers & Pages → your project), or Workers Builds will refuse to deploy.
+{
+  "name": "transacty-webapp",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
