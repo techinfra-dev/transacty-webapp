@@ -80,6 +80,8 @@ export function getSignupFormErrorMessage(
 export const loginRequestSchema = z.object({
   email: z.email(),
   password: z.string().min(8).max(128),
+  // Turnstile token (section E). Only the password step sends it, never MFA verify.
+  captchaToken: z.string().min(1).optional(),
 })
 
 /** User-facing copy for login form / client validation (before or instead of API). */

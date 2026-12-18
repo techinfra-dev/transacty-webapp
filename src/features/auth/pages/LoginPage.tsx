@@ -18,6 +18,8 @@ import {
   loginRequestSchema,
 } from '../services/authSchemas.ts'
 import { getPostAuthNavigateOptions } from '../utils/postAuthNavigation.ts'
+import { TurnstileWidget } from '../../../components/ui/TurnstileWidget.tsx'
+import { isTurnstileEnabled } from '../../../utils/turnstile.ts'
 
 type LoginStep = 'credentials' | 'mfa'
 
@@ -37,6 +39,10 @@ export function LoginPage() {
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [mfaEmailHint, setMfaEmailHint] = useState<string | null>(null)
   const [mfaCode, setMfaCode] = useState('')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  // Bumped after every response: a Turnstile token works once.
+  const [captchaResetSignal, setCaptchaResetSignal] = useState(0)
+  const captchaRequired = isTurnstileEnabled()
 
   const navigate = useNavigate()
   const search = useRouterState({ select: (state) => state.location.searchStr })
@@ -66,7 +72,10 @@ export function LoginPage() {
     }
 
     try {
-      const result = await loginMutation.mutateAsync(parsed.data)
+      const result = await loginMutation.mutateAsync({
+        ...parsed.data,
+        ...(captchaToken ? { captchaToken } : {}),
+      })
 
       if ('requiresMfa' in result && result.requiresMfa) {
         setMfaToken(result.mfaToken)
@@ -90,6 +99,9 @@ export function LoginPage() {
           ? error.message
           : 'Unable to sign in right now. Please try again.',
       )
+    } finally {
+      // The token is spent whatever the outcome (wrong password, 429, success).
+      setCaptchaResetSignal((value) => value + 1)
     }
   }
 
@@ -173,7 +185,16 @@ export function LoginPage() {
             />
           </div>
 
-          <Button type="submit" className="w-full" disabled={isBusy}>
+          <TurnstileWidget
+            onToken={setCaptchaToken}
+            resetSignal={captchaResetSignal}
+          />
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isBusy || (captchaRequired && !captchaToken)}
+          >
             {loginMutation.isPending ? (
               <span className="inline-flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--color-background)/40 border-t-(--color-background)" />
