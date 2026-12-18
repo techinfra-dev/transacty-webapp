@@ -26,3 +26,7 @@ docs/
 *.njsproj
 *.sln
 *.sw?
+
+# Local AI/editor tooling — not part of the app and never shipped in dist/.
+# (.cursor/ is already listed above.)
+.claude/
