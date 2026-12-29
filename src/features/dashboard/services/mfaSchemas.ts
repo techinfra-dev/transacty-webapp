@@ -6,7 +6,10 @@ export const mfaStatusResponseSchema = z.object({
 })
 
 export const mfaSetupResponseSchema = z.object({
-  otpauthUrl: z.string().min(1),
+  // QR image drawn by the backend. Only an inline image is accepted, so the
+  // <img> can never be pointed at an outside address.
+  qrCodeDataUrl: z.string().regex(/^data:image\/(png|svg\+xml|jpeg|gif|webp)[;,]/),
+  manualEntryKey: z.string().trim().min(1),
   issuer: z.string().min(1),
   accountEmail: z.string().email(),
 })

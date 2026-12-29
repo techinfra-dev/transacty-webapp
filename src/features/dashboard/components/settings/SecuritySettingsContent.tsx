@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { QRCodeSVG } from 'qrcode.react'
 import { Button } from '../../../../components/ui/Button.tsx'
 import { Dialog } from '../../../../components/ui/Dialog.tsx'
 import { Input } from '../../../../components/ui/Input.tsx'
@@ -28,10 +27,7 @@ import {
   useStartMfaSetupMutation,
 } from '../../hooks/useMfaManagement.ts'
 import type { MfaSetupResponse } from '../../services/mfaSchemas.ts'
-import {
-  formatSetupKeyForDisplay,
-  parseOtpauthTotpUrl,
-} from '../../../../utils/otpauth.ts'
+import { formatSetupKeyForDisplay } from '../../../../utils/otpauth.ts'
 import { SettingsCard } from './SettingsCard.tsx'
 import { PayoutPinSettingsCard } from './PayoutPinSettingsCard.tsx'
 import { SecurityAuditLogTable } from './SecurityAuditLogTable.tsx'
@@ -81,19 +77,12 @@ function SetupCard({
   const [code, setCode] = useState('')
   const [isSetupKeyCopied, setIsSetupKeyCopied] = useState(false)
 
-  const parsedOtpauth = useMemo(
-    () => parseOtpauthTotpUrl(setupData.otpauthUrl),
-    [setupData.otpauthUrl],
-  )
-
-  const displayIssuer =
-    parsedOtpauth.issuerFromQuery ?? setupData.issuer
+  const displayIssuer = setupData.issuer
   const displayAccount = setupData.accountEmail
 
-  const setupKeyPlain = parsedOtpauth.secret ?? ''
-  const setupKeyFormatted = setupKeyPlain
-    ? formatSetupKeyForDisplay(setupKeyPlain)
-    : ''
+  // The API may group the key with spaces; copy it without them.
+  const setupKeyPlain = setupData.manualEntryKey.replace(/\s/g, '')
+  const setupKeyFormatted = formatSetupKeyForDisplay(setupKeyPlain)
 
   const handleCopySetupKey = async () => {
     if (!setupKeyPlain) {
@@ -131,12 +120,14 @@ function SetupCard({
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        <div
-          role="img"
-          aria-label="MFA setup QR code"
-          className="rounded-lg border border-(--color-accent)/35 bg-white p-2"
-        >
-          <QRCodeSVG value={setupData.otpauthUrl} size={200} level="M" />
+        <div className="rounded-lg border border-(--color-accent)/35 bg-white p-2">
+          <img
+            src={setupData.qrCodeDataUrl}
+            alt="MFA setup QR code"
+            width={200}
+            height={200}
+            className="block h-[200px] w-[200px]"
+          />
         </div>
         <div className="min-w-[220px] flex-1 space-y-3">
           <p className="[font-family:var(--font-body)] text-xs text-(--color-secondary)">
@@ -149,36 +140,29 @@ function SetupCard({
               {displayAccount}
             </span>
           </p>
-          {setupKeyPlain ? (
-            <div className="space-y-1.5">
-              <p className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-wide text-(--color-secondary)">
-                Setup key (manual entry)
-              </p>
-              <p className="[font-family:var(--font-body)] text-xs text-(--color-secondary)">
-                In your app, use manual entry or add an account by setup key, select
-                time-based (TOTP), then paste this key. You can type it if paste is not
-                available.
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <code className="max-w-full break-all rounded-md border border-(--color-accent)/35 bg-(--color-background)/50 px-2 py-1.5 font-[ui-monospace,SFMono-Regular,monospace] text-xs text-(--color-foreground)">
-                  {setupKeyFormatted}
-                </code>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-9 shrink-0 border border-(--color-accent)/45 px-3 text-xs"
-                  onClick={() => void handleCopySetupKey()}
-                >
-                  {isSetupKeyCopied ? 'Copied' : 'Copy key'}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <p className="[font-family:var(--font-body)] text-xs text-amber-800">
-              Could not read the setup key from the otpauth URL. Use the QR code, or contact
-              support if manual entry is required.
+          <div className="space-y-1.5">
+            <p className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-wide text-(--color-secondary)">
+              Setup key (manual entry)
             </p>
-          )}
+            <p className="[font-family:var(--font-body)] text-xs text-(--color-secondary)">
+              In your app, use manual entry or add an account by setup key, select
+              time-based (TOTP), then paste this key. You can type it if paste is not
+              available.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="max-w-full break-all rounded-md border border-(--color-accent)/35 bg-(--color-background)/50 px-2 py-1.5 font-[ui-monospace,SFMono-Regular,monospace] text-xs text-(--color-foreground)">
+                {setupKeyFormatted}
+              </code>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-9 shrink-0 border border-(--color-accent)/45 px-3 text-xs"
+                onClick={() => void handleCopySetupKey()}
+              >
+                {isSetupKeyCopied ? 'Copied' : 'Copy key'}
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 
