@@ -26,11 +26,15 @@ import {
   useKycBusinessQuery,
 } from '../hooks/useKycQueries.ts'
 import { uploadDocumentToSignedUrl } from '../services/kycService.ts'
-import type { KycDocumentListItem } from '../services/kycSchemas.ts'
+import type {
+  KycDocumentListItem,
+  KycPersonListItem,
+} from '../services/kycSchemas.ts'
 import { DOCUMENT_UPLOAD_POLICY, validateUpload } from '../../../utils/fileUploadPolicy.ts'
 import {
   getPersonFormErrorMessage,
   getPersonFormFieldErrors,
+  isAutomaticUbo,
   isDuplicatePerson,
 } from '../services/kycPersonValidation.ts'
 import {
@@ -41,6 +45,23 @@ import {
   writeKycBusinessDraft,
 } from '../utils/kycBusinessFormUtils.ts'
 import { formatKycPersonStatusLabel } from '../utils/kycPersonStatus.ts'
+import {
+  getIdTypeOptionsForNationality,
+  mapPersonIdTypeToApiValue,
+} from '../utils/nationalityIdTypes.ts'
+import {
+  evaluateSupportingDocumentsCompleteness,
+  findDocumentUiMeta,
+  findDuplicateDocument,
+  formatDocumentTypeLabel,
+  getMergedDocumentTypeOptions,
+  isKybBusinessDocument,
+  readKycDocumentUiMeta,
+  removeKycDocumentUiMeta,
+  resolveDocumentApiType,
+  writeKycDocumentUiMeta,
+  type KycDocumentUiMeta,
+} from '../utils/kycDocumentsValidation.ts'
 import {
   KybIconArrowRight,
   KybIconBuilding,
@@ -85,18 +106,6 @@ const personRoleOptions = [
   { label: 'Director', value: 'director' },
   { label: 'UBO', value: 'ubo' },
   { label: 'Authorized Signatory', value: 'authorized_signatory' },
-]
-
-const idTypeOptions = [
-  { label: 'National ID', value: 'nid' },
-  { label: 'Passport', value: 'passport' },
-]
-
-const documentTypeOptions = [
-  { label: 'Registration Certificate', value: 'registration_certificate' },
-  { label: 'Business License', value: 'trade_license' },
-  { label: 'National ID', value: 'nid' },
-  { label: 'Passport', value: 'passport' },
 ]
 
 const phoneCodeOptions = [
@@ -161,7 +170,23 @@ function toTitleCaseFromSnake(value: string) {
     .join(' ')
 }
 
-const documentListGrid = 'minmax(0,1.2fr) minmax(0,0.8fr) minmax(0,1fr) auto'
+const documentListGrid =
+  'minmax(0,1.25fr) minmax(0,1fr) minmax(0,0.65fr) minmax(0,0.75fr) auto'
+
+function formatDocumentSubmittedDate(value?: string | null) {
+  if (!value?.trim()) {
+    return '-'
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+  return date.toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
+}
 
 function resolveDocumentPreviewKind(
   fileName?: string | null,
@@ -245,6 +270,7 @@ export function KycActivationModal({
     fullName?: boolean
     nationality?: boolean
     dateOfBirth?: boolean
+    idType?: boolean
     idNumber?: boolean
     address?: boolean
   }>({})
@@ -254,6 +280,27 @@ export function KycActivationModal({
   const [selectedPhoneCode, setSelectedPhoneCode] = useState('+880')
   const [selectedDocumentFile, setSelectedDocumentFile] = useState<File | null>(null)
   const [isUploadingDocument, setIsUploadingDocument] = useState(false)
+  const [docMetaState, setDocMetaState] = useState<{
+    merchantId: string
+    map: Record<string, KycDocumentUiMeta>
+  }>(() => ({
+    merchantId,
+    map: readKycDocumentUiMeta(merchantId),
+  }))
+  const docMetaMap =
+    docMetaState.merchantId === merchantId
+      ? docMetaState.map
+      : readKycDocumentUiMeta(merchantId)
+  const [pendingDuplicateDoc, setPendingDuplicateDoc] = useState<{
+    existingDocument: KycDocumentListItem
+    documentLabel: string
+    personLabel: string | null
+    file: File
+    documentTypeValue: string
+    documentTypeApiValue: string
+    documentNumber: string
+    merchantPersonId: string
+  } | null>(null)
   const [documentPreviews, setDocumentPreviews] = useState<
     Record<string, { url: string; fileName: string }>
   >({})
@@ -276,11 +323,21 @@ export function KycActivationModal({
     fullName: '',
     nationality: 'BD',
     dateOfBirth: '',
-    idType: 'nid',
+    idType: '',
     idNumber: '',
     address: '',
     ownershipPercentage: '',
   })
+
+  const personIdTypeOptions = useMemo(
+    () => [
+      { label: 'Select ID type', value: '' },
+      ...getIdTypeOptionsForNationality(personForm.nationality).map(
+        ({ label, value }) => ({ label, value }),
+      ),
+    ],
+    [personForm.nationality],
+  )
 
   const [documentForm, setDocumentForm] = useState({
     documentType: 'registration_certificate',
@@ -365,9 +422,10 @@ export function KycActivationModal({
     const hasPersons =
       (personsQuery.data?.items.length ?? 0) > 0 ||
       (profileQuery.data?.personsCount ?? 0) > 0
-    const hasDocuments =
-      (documentsQuery.data?.items.length ?? 0) > 0 ||
-      (profileQuery.data?.documentsCount ?? 0) > 0
+    const docsCheck = evaluateSupportingDocumentsCompleteness({
+      persons: personsQuery.data?.items ?? [],
+      documents: documentsQuery.data?.items ?? [],
+    })
 
     if (hasBusiness) {
       markStepSuccessful(merchantId, 'business')
@@ -375,7 +433,7 @@ export function KycActivationModal({
     if (hasPersons) {
       markStepSuccessful(merchantId, 'persons')
     }
-    if (hasDocuments) {
+    if (docsCheck.isComplete) {
       markStepSuccessful(merchantId, 'documents')
     }
   }, [
@@ -387,7 +445,6 @@ export function KycActivationModal({
     merchantId,
     personsQuery.data,
     profileQuery.data?.businessProfile?.legalName,
-    profileQuery.data?.documentsCount,
     profileQuery.data?.personsCount,
   ])
 
@@ -494,14 +551,52 @@ export function KycActivationModal({
     }
   }, [markStepSuccessful, merchantId, personsQuery.data])
 
+  const docsCompleteness = useMemo(
+    () =>
+      evaluateSupportingDocumentsCompleteness({
+        persons: personsQuery.data?.items ?? [],
+        documents: documentsQuery.data?.items ?? [],
+      }),
+    [documentsQuery.data?.items, personsQuery.data?.items],
+  )
+
   useEffect(() => {
-    if (documentsQuery.data && documentsQuery.data.items.length > 0) {
+    if (documentsQuery.data && docsCompleteness.isComplete) {
       markStepSuccessful(merchantId, 'documents')
     }
-  }, [documentsQuery.data, markStepSuccessful, merchantId])
+  }, [docsCompleteness.isComplete, documentsQuery.data, markStepSuccessful, merchantId])
 
   const personCount = personsQuery.data?.items.length ?? 0
   const documentCount = documentsQuery.data?.items.length ?? 0
+
+  const selectedDocumentPerson = useMemo(
+    () =>
+      (personsQuery.data?.items ?? []).find(
+        (person) => person.id === documentForm.merchantPersonId,
+      ) ?? null,
+    [documentForm.merchantPersonId, personsQuery.data?.items],
+  )
+
+  const mergedDocumentTypeOptions = useMemo(
+    () => getMergedDocumentTypeOptions(personsQuery.data?.items ?? []),
+    [personsQuery.data?.items],
+  )
+
+  const activeDocumentTypeOptions = useMemo(
+    () =>
+      mergedDocumentTypeOptions.map(({ label, value }) => ({ label, value })),
+    [mergedDocumentTypeOptions],
+  )
+
+  const resolvedDocumentTypeValue = useMemo(
+    () =>
+      mergedDocumentTypeOptions.some(
+        (opt) => opt.value === documentForm.documentType,
+      )
+        ? documentForm.documentType
+        : (mergedDocumentTypeOptions[0]?.value ?? 'registration_certificate'),
+    [documentForm.documentType, mergedDocumentTypeOptions],
+  )
 
   const isPendingVerification =
     !isKycOrKybRejected &&
@@ -522,9 +617,8 @@ export function KycActivationModal({
     merchantProgress?.lastSuccessfulStep === 'submit' ||
     activeStep === 'documents'
   const canAccessSubmit =
-    documentCount > 0 ||
-    merchantProgress?.lastSuccessfulStep === 'submit' ||
-    merchantProgress?.isSubmitted === true ||
+    docsCompleteness.isComplete ||
+    (merchantProgress?.isSubmitted === true && isPendingVerification) ||
     activeStep === 'submit'
 
   const availableSteps = useMemo(() => {
@@ -598,16 +692,21 @@ export function KycActivationModal({
 
   async function handleAddPerson() {
     setPersonError(null)
-    const nextPersonFieldErrors = getPersonFormFieldErrors({
-      fullName: personForm.fullName,
-      nationality: personForm.nationality,
-      dateOfBirth: personForm.dateOfBirth,
-      idNumber: personForm.idNumber,
-      address: personForm.address,
-    })
+    const existingPeople = personsQuery.data?.items ?? []
+    const nextPersonFieldErrors = getPersonFormFieldErrors(
+      {
+        fullName: personForm.fullName,
+        nationality: personForm.nationality,
+        dateOfBirth: personForm.dateOfBirth,
+        idType: personForm.idType,
+        idNumber: personForm.idNumber,
+        address: personForm.address,
+        ownershipPercentage: personForm.ownershipPercentage,
+      },
+      existingPeople,
+    )
     setPersonFieldErrors(nextPersonFieldErrors)
 
-    const existingPeople = personsQuery.data?.items ?? []
     const isDuplicate = isDuplicatePerson(existingPeople, {
       fullName: personForm.fullName,
       role: personForm.role,
@@ -619,11 +718,13 @@ export function KycActivationModal({
         fullName: personForm.fullName,
         nationality: personForm.nationality,
         dateOfBirth: personForm.dateOfBirth,
+        idType: personForm.idType,
         idNumber: personForm.idNumber,
         address: personForm.address,
+        ownershipPercentage: personForm.ownershipPercentage,
       },
       nextPersonFieldErrors,
-      { isDuplicate },
+      { isDuplicate, existingPeople },
     )
     if (validationMessage) {
       setPersonError(validationMessage)
@@ -636,7 +737,10 @@ export function KycActivationModal({
         fullName: personForm.fullName.trim(),
         nationality: personForm.nationality.trim(),
         dateOfBirth: toIsoDate(personForm.dateOfBirth) as string,
-        idType: personForm.idType as 'nid' | 'passport',
+        idType: mapPersonIdTypeToApiValue(
+          personForm.nationality,
+          personForm.idType,
+        ),
         idNumber: personForm.idNumber.trim(),
         address: personForm.address.trim(),
         ownershipPercentage: personForm.ownershipPercentage
@@ -648,6 +752,7 @@ export function KycActivationModal({
         ...previous,
         fullName: '',
         dateOfBirth: '',
+        idType: '',
         idNumber: '',
         address: '',
         ownershipPercentage: '',
@@ -661,29 +766,19 @@ export function KycActivationModal({
     }
   }
 
-  async function handleAddDocument() {
+  async function performDocumentUpload(params: {
+    file: File
+    documentTypeValue: string
+    documentTypeApiValue: string
+    documentLabel: string
+    documentNumber: string
+    merchantPersonId: string
+    replaceExistingDocument?: KycDocumentListItem | null
+  }) {
     setDocumentError(null)
-    const nextDocumentFieldErrors = {
-      selectedFile: !selectedDocumentFile,
-    }
-    setDocumentFieldErrors(nextDocumentFieldErrors)
-
-    if (Object.values(nextDocumentFieldErrors).some(Boolean)) {
-      setDocumentError('Please fill all required document fields.')
-      return
-    }
-
-    if (!selectedDocumentFile) {
-      setDocumentError('Please select a file to upload.')
-      return
-    }
-
     // Validate the file's actual bytes before anything is uploaded, and send
     // the verified type rather than the browser-reported file.type.
-    const validation = await validateUpload(
-      selectedDocumentFile,
-      DOCUMENT_UPLOAD_POLICY,
-    )
+    const validation = await validateUpload(params.file, DOCUMENT_UPLOAD_POLICY)
     if (!validation.ok) {
       setDocumentError(validation.error)
       setDocumentFieldErrors((previous) => ({ ...previous, selectedFile: true }))
@@ -692,10 +787,10 @@ export function KycActivationModal({
 
     try {
       const uploadUrlData = await createDocumentUploadUrlMutation.mutateAsync({
-        documentType: documentForm.documentType,
-        filename: selectedDocumentFile.name,
+        documentType: params.documentTypeApiValue,
+        filename: params.file.name,
         contentType: validation.mimeType,
-        merchantPersonId: documentForm.merchantPersonId.trim() || undefined,
+        merchantPersonId: params.merchantPersonId.trim() || undefined,
       })
 
       setIsUploadingDocument(true)
@@ -704,29 +799,66 @@ export function KycActivationModal({
         bucket: uploadUrlData.bucket,
         path: uploadUrlData.path,
         uploadToken: uploadUrlData.uploadToken,
-        file: selectedDocumentFile,
+        file: params.file,
         contentType: validation.mimeType,
       })
       setIsUploadingDocument(false)
 
+      if (
+        params.replaceExistingDocument &&
+        params.replaceExistingDocument.status === 'pending'
+      ) {
+        const oldDoc = params.replaceExistingDocument
+        setDeletingDocumentId(oldDoc.id)
+        try {
+          await deleteDocumentMutation.mutateAsync(oldDoc.id)
+          const oldKeys = [
+            oldDoc.id,
+            oldDoc.fileReference,
+            oldDoc.fileName,
+            oldDoc.filename,
+          ].filter((k): k is string => Boolean(k?.trim()))
+          setDocMetaState({
+            merchantId,
+            map: removeKycDocumentUiMeta(merchantId, oldKeys),
+          })
+          setDocumentPreviews((previous) => {
+            const next = { ...previous }
+            const revoked = new Set<string>()
+            for (const key of oldKeys) {
+              const oldPreview = next[key]
+              if (oldPreview && !revoked.has(oldPreview.url)) {
+                URL.revokeObjectURL(oldPreview.url)
+                revoked.add(oldPreview.url)
+              }
+              delete next[key]
+            }
+            documentPreviewsRef.current = next
+            return next
+          })
+        } finally {
+          setDeletingDocumentId(null)
+        }
+      }
+
       const preview = {
-        url: URL.createObjectURL(selectedDocumentFile),
-        fileName: selectedDocumentFile.name,
+        url: URL.createObjectURL(params.file),
+        fileName: params.file.name,
       }
       pendingDocumentPreviewRef.current = preview
 
       try {
         const created = await addDocumentMutation.mutateAsync({
-          documentType: documentForm.documentType,
+          documentType: params.documentTypeApiValue,
           fileReference: uploadUrlData.fileReference,
-          documentNumber: documentForm.documentNumber.trim() || undefined,
-          merchantPersonId: documentForm.merchantPersonId.trim() || undefined,
+          documentNumber: params.documentNumber.trim() || undefined,
+          merchantPersonId: params.merchantPersonId.trim() || undefined,
         })
         const previewKeys = [
           created.id,
           uploadUrlData.fileReference,
           uploadUrlData.path,
-          selectedDocumentFile.name,
+          params.file.name,
         ].filter((key): key is string => Boolean(key?.trim()))
         const nextPreviews = { ...documentPreviewsRef.current }
         for (const key of previewKeys) {
@@ -734,12 +866,25 @@ export function KycActivationModal({
         }
         documentPreviewsRef.current = nextPreviews
         setDocumentPreviews(nextPreviews)
+
+        const metaKeys = [created.id, uploadUrlData.fileReference].filter(
+          (key): key is string => Boolean(key?.trim()),
+        )
+        setDocMetaState({
+          merchantId,
+          map: writeKycDocumentUiMeta(merchantId, metaKeys, {
+            uiType: params.documentTypeValue,
+            label: params.documentLabel,
+            fileName: params.file.name,
+          }),
+        })
       } catch (error) {
         URL.revokeObjectURL(preview.url)
         pendingDocumentPreviewRef.current = null
         throw error
       }
-      markStepSuccessful(merchantId, 'documents')
+
+      setPendingDuplicateDoc(null)
       setDocumentForm((previous) => ({
         ...previous,
         documentNumber: '',
@@ -752,6 +897,85 @@ export function KycActivationModal({
         error instanceof Error ? error.message : 'Unable to add document right now.',
       )
     }
+  }
+
+  async function handleAddDocument() {
+    setDocumentError(null)
+    setPendingDuplicateDoc(null)
+    const nextDocumentFieldErrors = {
+      selectedFile: !selectedDocumentFile,
+    }
+    setDocumentFieldErrors(nextDocumentFieldErrors)
+
+    if (Object.values(nextDocumentFieldErrors).some(Boolean) || !selectedDocumentFile) {
+      setDocumentError('Please select a file to upload.')
+      return
+    }
+
+    const documentTypeValue = resolvedDocumentTypeValue
+    const documentTypeApiValue = resolveDocumentApiType(
+      documentTypeValue,
+      selectedDocumentPerson,
+      mergedDocumentTypeOptions,
+    )
+    const activeOption = mergedDocumentTypeOptions.find(
+      (opt) => opt.value === documentTypeValue,
+    )
+    const documentLabel =
+      activeOption?.label ?? formatDocumentTypeLabel(documentTypeValue)
+
+    const duplicate = findDuplicateDocument({
+      existingDocuments: documentsQuery.data?.items ?? [],
+      docMetaMap,
+      targetUiType: documentTypeValue,
+      targetApiType: documentTypeApiValue,
+      merchantPersonId: documentForm.merchantPersonId,
+    })
+
+    if (duplicate) {
+      setPendingDuplicateDoc({
+        existingDocument: duplicate,
+        documentLabel,
+        personLabel: selectedDocumentPerson?.fullName ?? null,
+        file: selectedDocumentFile,
+        documentTypeValue,
+        documentTypeApiValue,
+        documentNumber: documentForm.documentNumber,
+        merchantPersonId: documentForm.merchantPersonId,
+      })
+      return
+    }
+
+    await performDocumentUpload({
+      file: selectedDocumentFile,
+      documentTypeValue,
+      documentTypeApiValue,
+      documentLabel,
+      documentNumber: documentForm.documentNumber,
+      merchantPersonId: documentForm.merchantPersonId,
+    })
+  }
+
+  async function handleConfirmReplaceDuplicate() {
+    if (!pendingDuplicateDoc) {
+      return
+    }
+    await performDocumentUpload({
+      file: pendingDuplicateDoc.file,
+      documentTypeValue: pendingDuplicateDoc.documentTypeValue,
+      documentTypeApiValue: pendingDuplicateDoc.documentTypeApiValue,
+      documentLabel: pendingDuplicateDoc.documentLabel,
+      documentNumber: pendingDuplicateDoc.documentNumber,
+      merchantPersonId: pendingDuplicateDoc.merchantPersonId,
+      replaceExistingDocument: pendingDuplicateDoc.existingDocument,
+    })
+  }
+
+  function handleCancelDuplicate() {
+    setPendingDuplicateDoc(null)
+    setSelectedDocumentFile(null)
+    setDocumentFieldErrors({})
+    setDocumentError(null)
   }
 
   function findLocalDocumentPreview(document: KycDocumentListItem) {
@@ -810,6 +1034,10 @@ export function KycActivationModal({
         document.fileName,
         document.filename,
       ].filter((key): key is string => Boolean(key?.trim()))
+      setDocMetaState({
+        merchantId,
+        map: removeKycDocumentUiMeta(merchantId, previewKeys),
+      })
       setDocumentPreviews((previous) => {
         const next = { ...previous }
         const revoked = new Set<string>()
@@ -848,8 +1076,11 @@ export function KycActivationModal({
       setSubmitError('Add at least one person before submitting KYC.')
       return
     }
-    if (documentCount <= 0) {
-      setSubmitError('Add at least one document before submitting KYC.')
+    if (!docsCompleteness.isComplete) {
+      setSubmitError(
+        docsCompleteness.blockingErrors[0] ??
+          'Upload all required business KYB and Director/UBO identity documents before submitting.',
+      )
       return
     }
     try {
@@ -863,16 +1094,37 @@ export function KycActivationModal({
     }
   }
 
-  const reviewPersonNames = (personsQuery.data?.items ?? []).map(
-    (person) => person.fullName,
-  )
+  const personById = useMemo(() => {
+    const map = new Map<string, KycPersonListItem>()
+    for (const person of personsQuery.data?.items ?? []) {
+      map.set(person.id, person)
+    }
+    return map
+  }, [personsQuery.data?.items])
+
+  const reviewPersonNames = (personsQuery.data?.items ?? []).map((person) => {
+    const roleLabel = isAutomaticUbo(person.ownershipPercentage, person.role)
+      ? `${toTitleCaseFromSnake(person.role)} · UBO`
+      : toTitleCaseFromSnake(person.role)
+    return `${person.fullName} (${roleLabel})`
+  })
   const reviewDocumentLabels = (documentsQuery.data?.items ?? []).map(
     (document) => {
       const preview = findLocalDocumentPreview(document)
-      return (
-        preview?.fileName?.trim() ||
-        toTitleCaseFromSnake(document.documentType)
-      )
+      const meta = findDocumentUiMeta(document, docMetaMap)
+      const typeLabel = formatDocumentTypeLabel(document.documentType, meta?.label)
+      const owner = document.merchantPersonId
+        ? personById.get(document.merchantPersonId)
+        : undefined
+      const ownerSuffix = owner
+        ? ` — ${owner.fullName}`
+        : isKybBusinessDocument(document.documentType)
+          ? ' — Business (KYB)'
+          : ''
+      const fileName = preview?.fileName?.trim() || meta?.fileName?.trim() || document.fileName?.trim()
+      return fileName
+        ? `${typeLabel} (${fileName})${ownerSuffix}`
+        : `${typeLabel}${ownerSuffix}`
     },
   )
 
@@ -1432,14 +1684,27 @@ export function KycActivationModal({
                         options={nationalityOptions}
                         value={personForm.nationality}
                         onChange={(nextValue) => {
-                          setPersonForm((previous) => ({
-                            ...previous,
-                            nationality: nextValue,
-                          }))
-                          if (personFieldErrors.nationality) {
+                          setPersonForm((previous) =>
+                            previous.nationality === nextValue
+                              ? previous
+                              : {
+                                  ...previous,
+                                  nationality: nextValue,
+                                  idType: '',
+                                  idNumber: '',
+                                },
+                          )
+                          setPersonError(null)
+                          if (
+                            personFieldErrors.nationality ||
+                            personFieldErrors.idType ||
+                            personFieldErrors.idNumber
+                          ) {
                             setPersonFieldErrors((previous) => ({
                               ...previous,
                               nationality: false,
+                              idType: false,
+                              idNumber: false,
                             }))
                           }
                         }}
@@ -1481,14 +1746,24 @@ export function KycActivationModal({
                         <span className="kyb-req">*</span>
                       </span>
                       <DropdownSelect
-                        options={idTypeOptions}
+                        options={personIdTypeOptions}
                         value={personForm.idType}
-                        onChange={(nextValue) =>
+                        hasError={Boolean(personFieldErrors.idType)}
+                        onChange={(nextValue) => {
                           setPersonForm((previous) => ({
                             ...previous,
                             idType: nextValue,
+                            ...(nextValue ? {} : { idNumber: '' }),
                           }))
-                        }
+                          setPersonError(null)
+                          if (personFieldErrors.idType || personFieldErrors.idNumber) {
+                            setPersonFieldErrors((previous) => ({
+                              ...previous,
+                              idType: false,
+                              ...(nextValue ? {} : { idNumber: false }),
+                            }))
+                          }
+                        }}
                         ariaLabel="Person ID type"
                         className="w-full"
                       />
@@ -1500,7 +1775,16 @@ export function KycActivationModal({
                       </span>
                       <Input
                         value={personForm.idNumber}
+                        disabled={!personForm.idType}
+                        placeholder={
+                          personForm.idType
+                            ? 'Enter ID number'
+                            : 'Select ID type first'
+                        }
                         onChange={(event) => {
+                          if (!personForm.idType) {
+                            return
+                          }
                           setPersonForm((previous) => ({
                             ...previous,
                             idNumber: event.target.value,
@@ -1513,9 +1797,11 @@ export function KycActivationModal({
                           }
                         }}
                         className={
-                          personFieldErrors.idNumber
-                            ? requiredInputErrorClassName
-                            : undefined
+                          !personForm.idType
+                            ? 'cursor-not-allowed opacity-60'
+                            : personFieldErrors.idNumber
+                              ? requiredInputErrorClassName
+                              : undefined
                         }
                       />
                     </label>
@@ -1546,7 +1832,16 @@ export function KycActivationModal({
                       />
                     </label>
                     <label className="kyb-field">
-                      <span className="kyb-field-label">Ownership % optional</span>
+                      <span className="kyb-field-label">
+                        Ownership %{' '}
+                        {isAutomaticUbo(personForm.ownershipPercentage, personForm.role) ? (
+                          <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            Flagged as UBO (&ge;25%)
+                          </span>
+                        ) : (
+                          'optional'
+                        )}
+                      </span>
                       <Input
                         type="number"
                         min={0}
@@ -1642,14 +1937,16 @@ export function KycActivationModal({
                         <span className="kyb-req">*</span>
                       </span>
                       <DropdownSelect
-                        options={documentTypeOptions}
-                        value={documentForm.documentType}
-                        onChange={(nextValue) =>
+                        options={activeDocumentTypeOptions}
+                        value={resolvedDocumentTypeValue}
+                        onChange={(nextValue) => {
+                          setPendingDuplicateDoc(null)
+                          setDocumentError(null)
                           setDocumentForm((previous) => ({
                             ...previous,
                             documentType: nextValue,
                           }))
-                        }
+                        }}
                         ariaLabel="Document type"
                         className="w-full"
                       />
@@ -1658,12 +1955,13 @@ export function KycActivationModal({
                       <span className="kyb-field-label">Document number</span>
                       <Input
                         value={documentForm.documentNumber}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          setPendingDuplicateDoc(null)
                           setDocumentForm((previous) => ({
                             ...previous,
                             documentNumber: event.target.value,
                           }))
-                        }
+                        }}
                       />
                     </label>
                     <label className="kyb-field kyb-field--full order-3">
@@ -1674,6 +1972,7 @@ export function KycActivationModal({
                       <FileUploadDropzone
                         selectedFile={selectedDocumentFile}
                         onFileChange={(nextFile) => {
+                          setPendingDuplicateDoc(null)
                           setSelectedDocumentFile(nextFile)
                           if (documentFieldErrors.selectedFile) {
                             setDocumentFieldErrors((previous) => ({
@@ -1700,22 +1999,68 @@ export function KycActivationModal({
                           })),
                         ]}
                         value={documentForm.merchantPersonId}
-                        onChange={(nextValue) =>
+                        onChange={(nextValue) => {
+                          setPendingDuplicateDoc(null)
+                          setDocumentError(null)
                           setDocumentForm((previous) => ({
                             ...previous,
                             merchantPersonId: nextValue,
                           }))
-                        }
+                        }}
                         ariaLabel="Personal link optional"
                         className="w-full"
                       />
                     </label>
                   </div>
 
+                  {pendingDuplicateDoc ? (
+                    <div
+                      role="alert"
+                      className="mt-4 rounded-[10px] border border-amber-400/70 bg-amber-50 p-3.5 text-sm text-amber-950"
+                    >
+                      <p className="font-medium">
+                        &ldquo;{pendingDuplicateDoc.documentLabel}&rdquo; has already
+                        been uploaded
+                        {pendingDuplicateDoc.personLabel
+                          ? ` for ${pendingDuplicateDoc.personLabel}`
+                          : ''}
+                        . Do you want to upload it again?
+                      </p>
+                      <p className="mt-1 text-xs text-amber-800">
+                        Replacing removes the previous{' '}
+                        {pendingDuplicateDoc.existingDocument.status} upload and saves
+                        your newly selected file ({pendingDuplicateDoc.file.name}).
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          onClick={() => void handleConfirmReplaceDuplicate()}
+                          disabled={isAddingDocumentPending || Boolean(deletingDocumentId)}
+                          className="h-8! px-3 text-xs"
+                        >
+                          {isAddingDocumentPending || deletingDocumentId ? (
+                            <LoadingButtonLabel label="Replacing..." />
+                          ) : (
+                            'Replace existing'
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={handleCancelDuplicate}
+                          disabled={isAddingDocumentPending || Boolean(deletingDocumentId)}
+                          className="dash-btn-outline h-8! px-3 text-xs"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <Button
                       onClick={handleAddDocument}
-                      disabled={isAddingDocumentPending}
+                      disabled={isAddingDocumentPending || Boolean(pendingDuplicateDoc)}
                       className="px-4"
                     >
                       {isAddingDocumentPending ? (
@@ -1741,48 +2086,81 @@ export function KycActivationModal({
                     className="kyb-list-card-head"
                     style={{ gridTemplateColumns: documentListGrid }}
                   >
-                    <p>Type</p>
+                    <p>Document type</p>
+                    <p>Belongs to</p>
                     <p>Status</p>
                     <p>Submitted at</p>
                     <p>File</p>
                   </div>
-                  <div className="max-h-48 overflow-y-auto">
-                    {(documentsQuery.data?.items ?? []).map((document) => (
-                      <div
-                        key={document.id}
-                        className="kyb-list-card-row items-center"
-                        style={{ gridTemplateColumns: documentListGrid }}
-                      >
-                        <p className="truncate">
-                          {toTitleCaseFromSnake(document.documentType)}
-                        </p>
-                        <p>{document.status}</p>
-                        <p>{document.submittedAt ? document.submittedAt : '-'}</p>
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="dash-btn-outline h-8! px-3"
-                            onClick={() => handleViewDocument(document)}
-                          >
-                            View
-                          </Button>
-                          {document.status === 'pending' ? (
+                  <div className="max-h-56 overflow-y-auto">
+                    {(documentsQuery.data?.items ?? []).map((document) => {
+                      const preview = findLocalDocumentPreview(document)
+                      const meta = findDocumentUiMeta(document, docMetaMap)
+                      const displayType = formatDocumentTypeLabel(
+                        document.documentType,
+                        meta?.label,
+                      )
+                      const displayFileName =
+                        preview?.fileName?.trim() ||
+                        meta?.fileName?.trim() ||
+                        document.fileName?.trim() ||
+                        document.filename?.trim()
+                      const owner = document.merchantPersonId
+                        ? personById.get(document.merchantPersonId)
+                        : undefined
+                      const ownerDisplay = owner
+                        ? `${owner.fullName} (${toTitleCaseFromSnake(owner.role)})`
+                        : document.merchantPersonId
+                          ? 'Linked person'
+                          : isKybBusinessDocument(document.documentType)
+                            ? 'Business (KYB)'
+                            : 'Unlinked'
+
+                      return (
+                        <div
+                          key={document.id}
+                          className="kyb-list-card-row items-center"
+                          style={{ gridTemplateColumns: documentListGrid }}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">{displayType}</p>
+                            {displayFileName ? (
+                              <p className="truncate text-xs text-(--dash-fg-muted)">
+                                {displayFileName}
+                              </p>
+                            ) : null}
+                          </div>
+                          <p className="truncate text-xs text-(--dash-fg-muted)">
+                            {ownerDisplay}
+                          </p>
+                          <p>{document.status}</p>
+                          <p>{formatDocumentSubmittedDate(document.submittedAt)}</p>
+                          <div className="flex flex-wrap justify-end gap-2">
                             <Button
                               type="button"
                               variant="ghost"
                               className="dash-btn-outline h-8! px-3"
-                              disabled={deletingDocumentId === document.id}
-                              onClick={() => void handleDeleteDocument(document)}
+                              onClick={() => handleViewDocument(document)}
                             >
-                              {deletingDocumentId === document.id
-                                ? 'Deleting…'
-                                : 'Delete'}
+                              View
                             </Button>
-                          ) : null}
+                            {document.status === 'pending' ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="dash-btn-outline h-8! px-3"
+                                disabled={deletingDocumentId === document.id}
+                                onClick={() => void handleDeleteDocument(document)}
+                              >
+                                {deletingDocumentId === document.id
+                                  ? 'Deleting…'
+                                  : 'Delete'}
+                              </Button>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                     {!documentsQuery.isPending && documentCount === 0 ? (
                       <p className="kyb-list-card-empty">No documents added yet.</p>
                     ) : null}
